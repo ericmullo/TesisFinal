@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
+import GraficoSolicitudes from "../components/GraficoSolicitudes";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -1645,6 +1646,10 @@ export default function Reportes() {
       {/* =====================================================
           RESUMEN
       ===================================================== */}
+      <section className="panel solicitudes-reporte-panel">
+        <GraficoSolicitudes solicitudes={solicitudes} id="reportes-solicitudes" />
+      </section>
+
       <section className="summary-cards four">
         <div className="card">
           <h3>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
-import { obtenerResumenDashboard } from "../services/api";
+import GraficoSolicitudes from "../components/GraficoSolicitudes";
+import { obtenerResumenDashboard, obtenerSolicitudes } from "../services/api";
 
 const formatoPorcentaje = (valor) => valor == null
   ? "-"
@@ -12,13 +13,19 @@ const formatoFecha = (valor) => valor
 
 export default function Dashboard() {
   const [resumen, setResumen] = useState(null);
+  const [solicitudes, setSolicitudes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let activo = true;
-    obtenerResumenDashboard()
-      .then((datos) => { if (activo) setResumen(datos); })
+    Promise.all([obtenerResumenDashboard(), obtenerSolicitudes()])
+      .then(([datos, datosSolicitudes]) => {
+        if (activo) {
+          setResumen(datos);
+          setSolicitudes(datosSolicitudes || []);
+        }
+      })
       .catch((fallo) => { if (activo) setError(fallo.message); })
       .finally(() => { if (activo) setCargando(false); });
     return () => { activo = false; };
@@ -26,9 +33,7 @@ export default function Dashboard() {
 
   const riesgos = resumen?.riesgos || {};
   const decisiones = resumen?.decisiones || {};
-  const meses = resumen?.solicitudesPorMes || [];
   const recientes = resumen?.evaluacionesRecientes || [];
-  const maximo = Math.max(1, ...meses.map((item) => Number(item.cantidad) || 0));
   const decisionesFormales = (decisiones.aprobadas || 0) + (decisiones.rechazadas || 0);
 
   return (
@@ -63,17 +68,7 @@ export default function Dashboard() {
 
           <section className="dashboard-grid">
             <div className="panel">
-              <h2>Solicitudes por mes - {resumen.anio}</h2>
-              <p>Distribución mensual de solicitudes registradas durante {resumen.anio}.</p>
-              <div className="bar-chart" role="img" aria-label="Gráfico de solicitudes por mes">
-                {meses.map((item) => (
-                  <div className="bar" key={item.mes}
-                    style={{ height: `${Math.max(10, (Number(item.cantidad) / maximo) * 220)}px` }}
-                    title={`${item.mes}: ${item.cantidad} solicitudes`}>
-                    <small>{item.cantidad}</small><span>{item.mes}</span>
-                  </div>
-                ))}
-              </div>
+              <GraficoSolicitudes solicitudes={solicitudes} anio={resumen.anio} id="dashboard-solicitudes" />
             </div>
             <div className="panel">
               <h2>Resumen de riesgo</h2>

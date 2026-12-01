@@ -3842,6 +3842,73 @@ form .form-group textarea:focus {
    GRÁFICO DE SOLICITUDES
    --------------------------------------------------------- */
 
+.solicitudes-grafico-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.solicitudes-grafico-encabezado h2 {
+  margin: 0 0 8px;
+}
+
+.solicitudes-grafico-filtro label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: #174b31;
+}
+
+.solicitudes-grafico-acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.solicitudes-grafico-acciones input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #bdcfc3;
+  border-radius: 8px;
+  background: #fff;
+  color: #183c29;
+  font: inherit;
+}
+
+.solicitudes-grafico-acciones .btn {
+  min-height: 40px;
+}
+
+.solicitudes-grafico-scroll {
+  overflow-x: auto;
+}
+
+.solicitudes-grafico-scroll .bar-chart {
+  min-width: 520px;
+}
+
+.solicitudes-grafico-total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #edf7ef;
+  color: #07532a;
+}
+
+.solicitudes-grafico-total strong {
+  font-size: 2rem;
+}
+
+.solicitudes-reporte-panel {
+  margin: 24px 0;
+}
+
 .bar-chart {
   display: flex;
   align-items: flex-end;
