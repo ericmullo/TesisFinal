@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
+import FiltroCedula from "../components/FiltroCedula";
 import { documentoVigente, fechaVencimientoDocumento } from "../utils/vigenciaDocumento";
 
 import {
@@ -58,12 +59,16 @@ export default function Documentos() {
     solicitudes,
     setSolicitudes
   ] = useState([]);
+  const [cedulaSolicitud, setCedulaSolicitud] = useState("");
 
 
   const [
     solicitudSeleccionada,
     setSolicitudSeleccionada
   ] = useState(null);
+  const solicitudesParaSeleccion = solicitudes.filter((solicitud) =>
+    String(solicitud.cliente?.cedula || "").includes(cedulaSolicitud) ||
+    solicitud.id === solicitudSeleccionada?.id);
 
 
   const [
@@ -923,6 +928,10 @@ export default function Documentos() {
 
           <div className="form-group full">
 
+            <FiltroCedula id="buscar-cedula-documentos" valor={cedulaSolicitud}
+              alCambiar={setCedulaSolicitud} encontrados={solicitudesParaSeleccion.length}
+              total={solicitudes.length} />
+
             <label>
               Solicitud de crédito
             </label>
@@ -944,7 +953,7 @@ export default function Documentos() {
               </option>
 
 
-              {solicitudes.map(
+              {solicitudesParaSeleccion.map(
                 (solicitud) => (
 
                   <option
@@ -958,6 +967,10 @@ export default function Documentos() {
 
                     {solicitud.codigoSolicitud ||
                       "Sin código"}
+
+                    {" - "}
+
+                    {solicitud.cliente?.cedula || "Sin cédula"}
 
                     {" - "}
 

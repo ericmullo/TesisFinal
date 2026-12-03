@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Layout from "../components/Layout";
 import GraficoSolicitudes from "../components/GraficoSolicitudes";
+import FiltroCedula from "../components/FiltroCedula";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -17,6 +18,7 @@ export default function Reportes() {
   const [solicitudes, setSolicitudes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [cedulaDetalle, setCedulaDetalle] = useState("");
 
   // =========================================================
   // FILTROS
@@ -238,6 +240,9 @@ export default function Reportes() {
     evaluaciones,
     filtrosAplicados,
   ]);
+
+  const evaluacionesDetalle = evaluacionesFiltradas.filter((evaluacion) =>
+    String(evaluacion.solicitud?.cliente?.cedula || "").includes(cedulaDetalle));
 
   // =========================================================
   // INDICADORES
@@ -1895,6 +1900,10 @@ export default function Reportes() {
           Detalle de evaluaciones
         </h2>
 
+        <FiltroCedula id="buscar-cedula-evaluaciones" valor={cedulaDetalle}
+          alCambiar={setCedulaDetalle} encontrados={evaluacionesDetalle.length}
+          total={evaluacionesFiltradas.length} />
+
         <div
           style={{
             overflowX: "auto",
@@ -1914,6 +1923,8 @@ export default function Reportes() {
                 <th>
                   Cliente
                 </th>
+
+                <th>Cédula</th>
 
                 <th>
                   Tipo crédito
@@ -1950,7 +1961,7 @@ export default function Reportes() {
             </thead>
 
             <tbody>
-              {evaluacionesFiltradas.map(
+              {evaluacionesDetalle.map(
                 (evaluacion) => {
                   const solicitud =
                     evaluacion.solicitud;
@@ -1982,6 +1993,7 @@ export default function Reportes() {
                           : "-"
                         }
                       </td>
+                      <td>{cliente?.cedula || "-"}</td>
 
                       <td>
                         {solicitud?.tipoCredito ||
@@ -2048,7 +2060,7 @@ export default function Reportes() {
           </table>
         </div>
 
-        {evaluacionesFiltradas.length === 0 && (
+        {evaluacionesDetalle.length === 0 && (
           <div
             style={{
               textAlign: "center",
@@ -2066,7 +2078,9 @@ export default function Reportes() {
             </div>
 
             <strong>
-              No existen evaluaciones para los filtros seleccionados.
+              {cedulaDetalle
+                ? "No se encontraron evaluaciones para esa cédula."
+                : "No existen evaluaciones para los filtros seleccionados."}
             </strong>
           </div>
         )}

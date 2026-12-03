@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Layout from "../components/Layout";
+import FiltroCedula from "../components/FiltroCedula";
 import { documentoVigente } from "../utils/vigenciaDocumento";
 import {
   obtenerSolicitudes,
@@ -48,11 +49,15 @@ export default function EvaluacionRiesgo() {
   // =========================================================
   const [solicitudes, setSolicitudes] =
     useState([]);
+  const [cedulaSolicitud, setCedulaSolicitud] = useState("");
 
   const [
     solicitudSeleccionada,
     setSolicitudSeleccionada
   ] = useState(null);
+  const solicitudesParaSeleccion = solicitudes.filter((solicitud) =>
+    String(solicitud.cliente?.cedula || "").includes(cedulaSolicitud) ||
+    solicitud.id === solicitudSeleccionada?.id);
 
   const [documentos, setDocumentos] =
     useState([]);
@@ -729,6 +734,9 @@ export default function EvaluacionRiesgo() {
 
         <div className="form-grid">
           <div className="form-group full">
+            <FiltroCedula id="buscar-cedula-evaluacion" valor={cedulaSolicitud}
+              alCambiar={setCedulaSolicitud} encontrados={solicitudesParaSeleccion.length}
+              total={solicitudes.length} />
             <label>
               Solicitud de crédito
             </label>
@@ -746,13 +754,15 @@ export default function EvaluacionRiesgo() {
                 Seleccione una solicitud
               </option>
 
-              {solicitudes.map(
+              {solicitudesParaSeleccion.map(
                 (solicitud) => (
                   <option
                     key={solicitud.id}
                     value={solicitud.id}
                   >
                     {solicitud.codigoSolicitud || "Sin código"}
+                    {" - "}
+                    {solicitud.cliente?.cedula || "Sin cédula"}
                     {" - "}
                     {solicitud.cliente
                       ? `${solicitud.cliente.nombres || ""} ${

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Layout from "../components/Layout";
+import FiltroCedula from "../components/FiltroCedula";
 import ResumenBuroSimulado from "../components/ResumenBuroSimulado";
 
 import {
@@ -122,9 +123,16 @@ export default function Solicitudes() {
 
   const [clientes, setClientes] =
     useState([]);
+  const [cedulaCliente, setCedulaCliente] = useState("");
 
   const [solicitudes, setSolicitudes] =
     useState([]);
+  const [cedulaBuscada, setCedulaBuscada] = useState("");
+  const solicitudesFiltradas = solicitudes.filter((solicitud) =>
+    String(solicitud.cliente?.cedula || "").includes(cedulaBuscada));
+  const clientesParaSeleccion = clientes.filter((cliente) =>
+    String(cliente.cedula || "").includes(cedulaCliente) ||
+    String(cliente.id) === String(form.clienteId));
 
   const [guardando, setGuardando] =
     useState(false);
@@ -1506,6 +1514,9 @@ export default function Solicitudes() {
 
                 <div className="form-group">
 
+                  <FiltroCedula id="buscar-cedula-cliente-solicitud" valor={cedulaCliente}
+                    alCambiar={setCedulaCliente} encontrados={clientesParaSeleccion.length} total={clientes.length} />
+
                   <label>
                     Seleccionar cliente
                   </label>
@@ -1521,7 +1532,7 @@ export default function Solicitudes() {
                     </option>
 
 
-                    {clientes.map(
+                    {clientesParaSeleccion.map(
                       (cliente) => (
 
                         <option
@@ -2414,6 +2425,8 @@ export default function Solicitudes() {
 
         </div>
 
+        <FiltroCedula id="buscar-cedula-solicitudes" valor={cedulaBuscada}
+          alCambiar={setCedulaBuscada} encontrados={solicitudesFiltradas.length} total={solicitudes.length} />
 
         {solicitudes.length === 0 ? (
 
@@ -2431,6 +2444,13 @@ export default function Solicitudes() {
               Las solicitudes creadas aparecerán en esta sección.
             </p>
 
+          </div>
+
+        ) : solicitudesFiltradas.length === 0 ? (
+
+          <div className="empty-state" role="status">
+            <h3>No se encontraron solicitudes para esa cédula</h3>
+            <p>Revise el número ingresado o limpie el filtro.</p>
           </div>
 
         ) : (
@@ -2494,7 +2514,7 @@ export default function Solicitudes() {
 
               <tbody>
 
-                {solicitudes.map(
+                {solicitudesFiltradas.map(
                   (solicitud) => (
 
                     <tr

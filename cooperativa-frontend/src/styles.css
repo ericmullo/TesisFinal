@@ -362,6 +362,46 @@ textarea {
   outline: none;
 }
 
+.filtro-cedula {
+  margin: 14px 0 20px;
+}
+
+.filtro-cedula label {
+  display: block;
+  margin-bottom: 7px;
+  color: #006b35;
+  font-weight: 700;
+}
+
+.filtro-cedula-controles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.filtro-cedula input {
+  box-sizing: border-box;
+  width: min(100%, 360px);
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #b9cec0;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+}
+
+.filtro-cedula input:focus-visible {
+  outline: 2px solid #008f43;
+  outline-offset: 2px;
+}
+
+.filtro-cedula small {
+  display: block;
+  margin-top: 8px;
+  color: #59675e;
+}
+
 .form-grid {
   display: grid;
   gap: 18px;

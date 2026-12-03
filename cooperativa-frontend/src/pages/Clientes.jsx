@@ -1,4 +1,5 @@
 import Layout from "../components/Layout";
+import FiltroCedula from "../components/FiltroCedula";
 import { useEffect, useState } from "react";
 import {
   obtenerClientes,
@@ -37,6 +38,7 @@ function Clientes() {
   // =========================================================
   const [clientes, setClientes] = useState([]);
   const [busqueda, setBusqueda] = useState("");
+  const [cedulaBuscada, setCedulaBuscada] = useState("");
 
   const [
     clienteSeleccionado,
@@ -517,7 +519,7 @@ function Clientes() {
           .toLowerCase()
           .trim();
 
-      return (
+      const coincideBusquedaGeneral =
         String(cliente.cedula || "")
           .toLowerCase()
           .includes(texto) ||
@@ -536,8 +538,9 @@ function Clientes() {
 
         String(cliente.telefono || "")
           .toLowerCase()
-          .includes(texto)
-      );
+          .includes(texto);
+
+      return String(cliente.cedula || "").includes(cedulaBuscada) && coincideBusquedaGeneral;
     });
 
   // =========================================================
@@ -869,6 +872,9 @@ function Clientes() {
           Tabla de clientes registrados
         </h2>
 
+        <FiltroCedula id="buscar-cedula-clientes" valor={cedulaBuscada}
+          alCambiar={setCedulaBuscada} encontrados={clientesFiltrados.length} total={clientes.length} />
+
         <table className="table">
 
           <thead>
@@ -992,7 +998,7 @@ function Clientes() {
               padding: "20px",
             }}
           >
-            {busqueda
+            {busqueda || cedulaBuscada
               ? "No se encontraron clientes con esa búsqueda."
               : "No hay clientes registrados."}
           </p>
