@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Layout from "../components/Layout";
+import { documentoVigente } from "../utils/vigenciaDocumento";
 import {
   obtenerSolicitudes,
   obtenerDocumentosPorSolicitud,
@@ -562,7 +563,7 @@ export default function EvaluacionRiesgo() {
   // INFORMACIÓN DE DOCUMENTOS
   // =========================================================
   const tiposCargados = new Set(
-    documentos.map((documento) =>
+    documentos.filter(documentoVigente).map((documento) =>
       String(documento.tipoDocumento || "").trim().toLocaleLowerCase("es")
     )
   );
@@ -573,6 +574,17 @@ export default function EvaluacionRiesgo() {
     if (tipo === "Cédula") return coincide("Identificación");
     if (tipo === "Respaldo de ingresos o ventas") return coincide("Ingresos");
     return false;
+  };
+
+  const documentoVencido = (tipo) => {
+    const equivalentes = tipo === "Cédula"
+      ? [tipo, "Identificación"]
+      : tipo === "Respaldo de ingresos o ventas"
+        ? [tipo, "Ingresos"]
+        : [tipo];
+    return !documentoCargado(tipo) && documentos.some((documento) =>
+      equivalentes.some((nombre) =>
+        String(documento.tipoDocumento || "").toLocaleLowerCase("es") === nombre.toLocaleLowerCase("es")));
   };
 
   // Las solicitudes completas con el esquema antiguo muestran sus nombres reales.
@@ -917,7 +929,7 @@ export default function EvaluacionRiesgo() {
 
                   <p>
                     Documentación requerida antes
-                    de ejecutar el análisis de riesgo.
+                    de ejecutar el análisis de riesgo. Los archivos deben tener menos de 6 meses.
                   </p>
                 </div>
 
@@ -960,7 +972,9 @@ export default function EvaluacionRiesgo() {
                           <small>
                             {existe
                               ? "Documento cargado"
-                              : "Documento pendiente"}
+                              : documentoVencido(tipo)
+                                ? "Documento vencido: actualizar"
+                                : "Documento pendiente"}
                           </small>
                         </div>
                       </div>
@@ -984,7 +998,7 @@ export default function EvaluacionRiesgo() {
                   ⚠ Para iniciar la evaluación de
                   riesgo deben cargarse todos los
                   documentos obligatorios desde el
-                  módulo de Documentos.
+                  módulo de Documentos o actualizarse los que tengan más de 6 meses.
                 </div>
               )}
             </section>

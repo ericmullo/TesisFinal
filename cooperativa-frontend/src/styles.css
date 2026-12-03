@@ -691,6 +691,25 @@ textarea {
   box-shadow: 0 5px 15px rgba(0, 75, 36, 0.12);
 }
 
+.upload-card-expired {
+  border-color: #c7781e;
+  background: #fff8eb;
+}
+
+.upload-expired-badge {
+  margin-bottom: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #fff0d6;
+  color: #8a4b00;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.document-validity-note {
+  margin-top: 12px;
+}
+
 /* Icono */
 .upload-icon {
   font-size: 45px;
@@ -794,6 +813,11 @@ textarea {
 .status.uploaded {
   background: #dff7e8;
   color: #00783f;
+}
+
+.status.expired {
+  background: #fff0d6;
+  color: #8a4b00;
 }
 
 .status.pending {

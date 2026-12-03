@@ -144,7 +144,8 @@ public class EvaluacionRiesgoService {
                 .stream()
                 .anyMatch(
                         documento ->
-                                documento.getTipoDocumento() != null
+                                documento.isVigente()
+                                        && documento.getTipoDocumento() != null
                                         &&
                                 documento
                                         .getTipoDocumento()
@@ -326,9 +327,9 @@ public class EvaluacionRiesgoService {
         ) {
 
             throw new ValidacionException(
-                    "La solicitud no tiene toda la documentación requerida. "
+                    "La solicitud no tiene toda la documentación requerida y vigente. "
                             + "Debe contar con cédula, certificado de votación "
-                            + "y respaldo de ingresos o ventas."
+                            + "y respaldo de ingresos o ventas cargados en los últimos seis meses."
             );
         }
 

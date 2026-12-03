@@ -108,6 +108,17 @@ public class Documento {
         return fechaCarga;
     }
 
+    @Transient
+    public LocalDateTime getFechaVencimiento() {
+        return fechaCarga == null ? null : fechaCarga.plusMonths(6);
+    }
+
+    @Transient
+    public boolean isVigente() {
+        LocalDateTime vencimiento = getFechaVencimiento();
+        return vencimiento != null && LocalDateTime.now().isBefore(vencimiento);
+    }
+
 
     public void setFechaCarga(
         LocalDateTime fechaCarga

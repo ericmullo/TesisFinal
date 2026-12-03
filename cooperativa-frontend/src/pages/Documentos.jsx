@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Layout from "../components/Layout";
+import { documentoVigente, fechaVencimientoDocumento } from "../utils/vigenciaDocumento";
 
 import {
   obtenerSolicitudes,
@@ -114,7 +115,7 @@ export default function Documentos() {
   // =========================================================
 
   const tiposCargados =
-    documentos.map(
+    documentos.filter(documentoVigente).map(
       (documento) =>
         documento.tipoDocumento
     );
@@ -170,6 +171,16 @@ export default function Documentos() {
     return false;
   };
 
+  const documentoVencido = (tipo) => {
+    const equivalentes = tipo === "Cédula"
+      ? [tipo, "Identificación"]
+      : tipo === "Respaldo de ingresos o ventas"
+        ? [tipo, "Ingresos"]
+        : [tipo];
+    return !documentoCargado(tipo) && documentos.some((documento) =>
+      equivalentes.some((nombre) =>
+        String(documento.tipoDocumento || "").trim().toLocaleLowerCase("es") === nombre.toLocaleLowerCase("es")));
+  };
 
   // =========================================================
   // CALCULAR DOCUMENTACIÓN COMPLETA
@@ -1136,6 +1147,11 @@ export default function Documentos() {
 
             </div>
 
+            <div className="info-box document-validity-note">
+              Los documentos deben actualizarse cada 6 meses desde su fecha de carga.
+              Al vencer, suba una nueva versión del mismo tipo para continuar la evaluación.
+            </div>
+
 
             {/* ===============================================
                 PROGRESO
@@ -1190,7 +1206,7 @@ export default function Documentos() {
                 <div className="document-missing">
 
                   <strong>
-                    Documentos pendientes:
+                    Documentos pendientes de carga o actualización:
                   </strong>
 
 
@@ -1202,7 +1218,7 @@ export default function Documentos() {
                           tipo
                         }
                       >
-                        • {tipo}
+                        • {tipo}{documentoVencido(tipo) ? " (vencido; actualizar)" : ""}
                       </span>
 
                     )
@@ -1270,6 +1286,7 @@ export default function Documentos() {
                     "Cédula"
                   )
                 }
+                expired={documentoVencido("Cédula")}
                 disabled={
                   !solicitudSeleccionada ||
                   subiendo
@@ -1305,6 +1322,7 @@ export default function Documentos() {
                     "Certificado de votación"
                   )
                 }
+                expired={documentoVencido("Certificado de votación")}
                 disabled={
                   !solicitudSeleccionada ||
                   subiendo
@@ -1351,6 +1369,7 @@ export default function Documentos() {
                     "Respaldo de ingresos o ventas"
                   )
                 }
+                expired={documentoVencido("Respaldo de ingresos o ventas")}
                 disabled={
                   !solicitudSeleccionada ||
                   subiendo
@@ -1417,6 +1436,7 @@ export default function Documentos() {
                     "Respaldo de activos"
                   )
                 }
+                expired={documentoVencido("Respaldo de activos")}
                 disabled={
                   !solicitudSeleccionada ||
                   subiendo
@@ -1619,6 +1639,8 @@ export default function Documentos() {
                     Fecha de carga
                   </th>
 
+                  <th>Actualizar antes de</th>
+
                   <th>
                     Estado
                   </th>
@@ -1674,13 +1696,14 @@ export default function Documentos() {
 
                       </td>
 
+                      <td>{formatearFecha(fechaVencimientoDocumento(documento))}</td>
+
 
                       <td>
 
-                        <span className="status uploaded">
+                        <span className={`status ${documentoVigente(documento) ? "uploaded" : "expired"}`}>
 
-                          {documento.estado ||
-                            "Cargado"}
+                          {documentoVigente(documento) ? "Vigente" : "Vencido"}
 
                         </span>
 
@@ -1767,7 +1790,8 @@ function UploadCard({
   label,
   onFile,
   disabled,
-  completed
+  completed,
+  expired = false
 }) {
 
   const seleccionarArchivo =
@@ -1809,6 +1833,10 @@ function UploadCard({
           completed
             ? "upload-card-completed"
             : ""
+        } ${
+          expired
+            ? "upload-card-expired"
+            : ""
         }`
       }
     >
@@ -1822,6 +1850,8 @@ function UploadCard({
         </div>
 
       )}
+
+      {expired && <div className="upload-expired-badge">⚠ Actualizar documento</div>}
 
 
       <div className="upload-icon">
@@ -1843,7 +1873,7 @@ function UploadCard({
 
       <label className="upload-btn">
 
-        {label}
+        {expired ? "Subir versión actualizada" : label}
 
 
         <input
