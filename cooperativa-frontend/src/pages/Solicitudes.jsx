@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Layout from "../components/Layout";
 import FiltroCedula from "../components/FiltroCedula";
-import ResumenBuroSimulado from "../components/ResumenBuroSimulado";
+import ResumenBuroCredito from "../components/ResumenBuroCredito";
 
 import {
   obtenerClientes,
@@ -9,7 +9,8 @@ import {
   crearSolicitud,
   actualizarSolicitud,
   eliminarSolicitud,
-  consultarBuroSimulado
+  consultarBuroSimulado,
+  registrarBuroManual
 } from "../services/api";
 
 
@@ -69,7 +70,8 @@ function calcularIndicadoresFinancieros(formulario, buro) {
     : cuota > 0 ? 100 : 0;
 
   return {
-    endeudamiento: buro && !buro.sinHistorial ? porcentaje.toFixed(2) : formulario.endeudamiento,
+    endeudamiento: buro && !buro.sinHistorial && buro.cuotaMensualTotal != null
+      ? porcentaje.toFixed(2) : formulario.endeudamiento,
     capacidadPago: Math.max(0, ingresos - egresos).toFixed(2)
   };
 }
@@ -142,6 +144,12 @@ export default function Solicitudes() {
   const [resultadoBuro, setResultadoBuro] = useState(null);
   const [consultandoBuro, setConsultandoBuro] = useState(false);
   const [errorBuro, setErrorBuro] = useState("");
+  const [mostrarBuroManual, setMostrarBuroManual] = useState(false);
+  const [guardandoBuroManual, setGuardandoBuroManual] = useState(false);
+  const [perfilManual, setPerfilManual] = useState({
+    scoreBuro: "", deudaTotal: "", cuotaMensualTotal: "",
+    valorVencidoTotal: "", diasMoraMaximos: ""
+  });
   const [datosFinancierosConfirmados, setDatosFinancierosConfirmados] = useState(false);
   const [origenIndicadores, setOrigenIndicadores] = useState({
     endeudamiento: null,
@@ -257,7 +265,8 @@ export default function Solicitudes() {
 
     if (name === "ingresos" || name === "egresos") {
       setOrigenIndicadores({
-        endeudamiento: resultadoBuro && !resultadoBuro.sinHistorial ? "calculado" : null,
+        endeudamiento: resultadoBuro && !resultadoBuro.sinHistorial
+          && resultadoBuro.cuotaMensualTotal != null ? "calculado" : null,
         capacidadPago: "calculado"
       });
     } else if (name === "endeudamiento" || name === "capacidadPago") {
@@ -307,6 +316,37 @@ export default function Solicitudes() {
       }
     } finally {
       if (version === versionConsultaBuro.current) setConsultandoBuro(false);
+    }
+  };
+
+  const guardarPerfilManual = async () => {
+    if (!form.clienteId || !puedeModificar) return;
+    if (perfilManual.scoreBuro === "") {
+      setErrorBuro("Ingrese un puntaje entre 1 y 1000.");
+      return;
+    }
+    const clienteId = form.clienteId;
+    const version = versionConsultaBuro.current;
+    const opcional = (valor) => valor === "" ? null : Number(valor);
+    try {
+      setGuardandoBuroManual(true);
+      setErrorBuro("");
+      const datos = await registrarBuroManual(clienteId, {
+        scoreBuro: Number(perfilManual.scoreBuro),
+        deudaTotal: opcional(perfilManual.deudaTotal),
+        cuotaMensualTotal: opcional(perfilManual.cuotaMensualTotal),
+        valorVencidoTotal: opcional(perfilManual.valorVencidoTotal),
+        diasMoraMaximos: opcional(perfilManual.diasMoraMaximos)
+      });
+      if (version !== versionConsultaBuro.current || String(datos.clienteId) !== String(clienteId)) return;
+      setResultadoBuro(datos);
+      setDatosFinancierosConfirmados(false);
+      setMostrarBuroManual(false);
+      setForm((anterior) => ({ ...anterior, ...calcularIndicadoresFinancieros(anterior, datos) }));
+    } catch (error) {
+      if (version === versionConsultaBuro.current) setErrorBuro(error.message || "No se pudo guardar el perfil manual.");
+    } finally {
+      setGuardandoBuroManual(false);
     }
   };
 
@@ -493,6 +533,8 @@ export default function Solicitudes() {
     versionConsultaBuro.current += 1;
     setResultadoBuro(null);
     setErrorBuro("");
+    setMostrarBuroManual(false);
+    setPerfilManual({ scoreBuro: "", deudaTotal: "", cuotaMensualTotal: "", valorVencidoTotal: "", diasMoraMaximos: "" });
     setConsultandoBuro(false);
     setOrigenIndicadores({ endeudamiento: null, capacidadPago: null });
     setDatosFinancierosConfirmados(false);
@@ -582,6 +624,8 @@ export default function Solicitudes() {
     versionConsultaBuro.current += 1;
     setResultadoBuro(null);
     setErrorBuro("");
+    setMostrarBuroManual(false);
+    setPerfilManual({ scoreBuro: "", deudaTotal: "", cuotaMensualTotal: "", valorVencidoTotal: "", diasMoraMaximos: "" });
     setConsultandoBuro(false);
     setOrigenIndicadores({ endeudamiento: null, capacidadPago: null });
     setDatosFinancierosConfirmados(false);
@@ -607,6 +651,9 @@ export default function Solicitudes() {
   const construirSolicitud = () => {
 
     return {
+
+      consultaBuro: resultadoBuro?.id
+        ? { id: resultadoBuro.id } : null,
 
       // -----------------------------------------------------
       // DATOS PERSONALES
@@ -765,13 +812,13 @@ export default function Solicitudes() {
       return false;
     }
 
-    if (resultadoBuro && Number(form.egresos) < Number(resultadoBuro.cuotaMensualTotal)) {
-      mostrarErrorFormulario("Los egresos totales no pueden ser menores que las cuotas simuladas.");
+    if (resultadoBuro?.cuotaMensualTotal != null && Number(form.egresos) < Number(resultadoBuro.cuotaMensualTotal)) {
+      mostrarErrorFormulario("Los egresos totales no pueden ser menores que las cuotas registradas.");
       return false;
     }
 
     if (resultadoBuro && !datosFinancierosConfirmados) {
-      mostrarErrorFormulario("Confirme los datos declarados y las cuotas simuladas antes de guardar.");
+      mostrarErrorFormulario("Confirme los datos declarados y las cuotas registradas antes de guardar.");
       return false;
     }
 
@@ -1108,8 +1155,10 @@ export default function Solicitudes() {
       solicitud.cliente;
 
     versionConsultaBuro.current += 1;
-    setResultadoBuro(null);
+    setResultadoBuro(solicitud.consultaBuro || null);
     setErrorBuro("");
+    setMostrarBuroManual(false);
+    setPerfilManual({ scoreBuro: "", deudaTotal: "", cuotaMensualTotal: "", valorVencidoTotal: "", diasMoraMaximos: "" });
     setConsultandoBuro(false);
     setOrigenIndicadores({ endeudamiento: null, capacidadPago: null });
     setDatosFinancierosConfirmados(false);
@@ -1692,29 +1741,61 @@ export default function Solicitudes() {
 
 
             <section className="panel request-section" id="solicitud-buro">
-              <h2 className="section-title">Buró de crédito</h2>
+              <h2 className="section-title">Central de riesgos y comportamiento de pago</h2>
               <p>
-                Al seleccionar un cliente, el simulador genera un perfil crediticio
-                ficticio según su cédula. No consulta un buró real ni conoce sus
-                ingresos o datos laborales.
+                Puntaje de 1 a 1000: bueno desde 700, medio de 400 a 699 y malo por debajo de 400.
+                El perfil generado por el simulador es ficticio. También puede ingresar temporalmente
+                un puntaje y datos de pago de forma manual, identificados como tales.
               </p>
+              <small>Comportamiento orientativo: al día si no hay mora ni valor vencido; atrasos hasta 30 días; mora si supera 30 días.</small>
 
               {form.clienteId && (
-                <button
-                  type="button"
-                  className="btn btn-yellow"
-                  disabled={consultandoBuro}
-                  onClick={() => consultarBuroCliente(form.clienteId)}
-                >
-                  {consultandoBuro
-                    ? "Consultando..."
-                    : "Volver a consultar perfil simulado"}
-                </button>
+                <div className="buro-acciones">
+                  <button type="button" className="btn btn-yellow" disabled={consultandoBuro}
+                    onClick={() => consultarBuroCliente(form.clienteId)}>
+                    {consultandoBuro ? "Consultando..." : "Usar perfil simulado"}
+                  </button>
+                  <button type="button" className="btn btn-gray"
+                    onClick={() => setMostrarBuroManual((actual) => !actual)}>
+                    {mostrarBuroManual ? "Cerrar ingreso manual" : "Ingresar datos manualmente"}
+                  </button>
+                  <button type="button" className="btn btn-gray" disabled
+                    title="Pendiente de las credenciales del ambiente de pruebas">
+                    Consultar Aval (próximamente)
+                  </button>
+                </div>
               )}
 
               {errorBuro && <p role="alert">{errorBuro}</p>}
 
-              <ResumenBuroSimulado resultado={resultadoBuro} formatearDinero={formatearDinero} />
+              {mostrarBuroManual && form.clienteId && (
+                <div className="buro-manual">
+                  <p>Registro manual temporal. Solo guarde datos que pueda respaldar; no se presentarán como respuesta de Aval.</p>
+                  <div className="form-grid">
+                    {[
+                      ["scoreBuro", "Puntaje externo (1 a 1000)", 1, 1000],
+                      ["diasMoraMaximos", "Días máximos de mora", 0, undefined],
+                      ["valorVencidoTotal", "Valor vencido (USD)", 0, undefined],
+                      ["deudaTotal", "Deuda total (USD)", 0, undefined],
+                      ["cuotaMensualTotal", "Cuota mensual estimada (USD)", 0, undefined]
+                    ].map(([campo, titulo, minimo, maximo]) => (
+                      <div className="form-group" key={campo}>
+                        <label htmlFor={`buro-${campo}`}>{titulo}</label>
+                        <input id={`buro-${campo}`} type="number" min={minimo} max={maximo}
+                          step={campo === "scoreBuro" || campo === "diasMoraMaximos" ? "1" : "0.01"}
+                          value={perfilManual[campo]}
+                          onChange={(e) => setPerfilManual((actual) => ({ ...actual, [campo]: e.target.value }))} />
+                      </div>
+                    ))}
+                  </div>
+                  <button type="button" className="btn btn-green" disabled={guardandoBuroManual}
+                    onClick={guardarPerfilManual}>
+                    {guardandoBuroManual ? "Guardando..." : "Guardar perfil manual"}
+                  </button>
+                </div>
+              )}
+
+              <ResumenBuroCredito resultado={resultadoBuro} formatearDinero={formatearDinero} />
             </section>
 
             {/* =================================================
@@ -1730,7 +1811,7 @@ export default function Solicitudes() {
 
               <p>
                 Ingrese los valores declarados por el solicitante y contrástelos con
-                sus documentos. La consulta simulada solo sugiere cuotas crediticias;
+                sus documentos. El perfil simulado o manual solo aporta las cuotas registradas;
                 no proporciona ingresos, empresa ni antigüedad laboral.
               </p>
 
@@ -1778,7 +1859,7 @@ export default function Solicitudes() {
 
                   <small>
                     Incluya gastos habituales y cuotas. {resultadoBuro && !resultadoBuro.sinHistorial
-                      ? `Cuotas simuladas: ${formatearDinero(resultadoBuro.cuotaMensualTotal)}.`
+                      ? `Cuotas registradas: ${formatearDinero(resultadoBuro.cuotaMensualTotal)}.`
                       : ""}
                   </small>
 
@@ -1804,10 +1885,10 @@ export default function Solicitudes() {
 
                   <small>
                     {origenIndicadores.endeudamiento === "calculado"
-                      ? "Sugerencia: cuotas simuladas / ingresos × 100; máximo 100 % para el modelo."
+                      ? "Sugerencia: cuotas registradas / ingresos × 100; máximo 100 % para el modelo."
                       : origenIndicadores.endeudamiento === "ajustado"
                         ? "Valor ajustado por el analista."
-                        : "Fuente: ingreso manual o cálculo tras consultar el simulador."}
+                        : "Fuente: ingreso manual o cálculo con cuotas registradas."}
                   </small>
 
                 </div>
@@ -1874,7 +1955,7 @@ export default function Solicitudes() {
                       ? "Sugerencia: ingresos − egresos totales; mínimo USD 0."
                       : origenIndicadores.capacidadPago === "ajustado"
                         ? "Valor ajustado por el analista."
-                        : "Fuente: ingreso manual o cálculo tras consultar el simulador."}
+                        : "Fuente: ingreso manual o cálculo con cuotas registradas."}
                   </small>
 
                 </div>

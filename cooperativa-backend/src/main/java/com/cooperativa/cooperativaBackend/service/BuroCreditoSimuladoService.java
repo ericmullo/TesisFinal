@@ -1,6 +1,7 @@
 package com.cooperativa.cooperativaBackend.service;
 
 import com.cooperativa.cooperativaBackend.exception.ValidacionException;
+import com.cooperativa.cooperativaBackend.model.ConsultaBuro;
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.Random;
@@ -59,11 +60,14 @@ public class BuroCreditoSimuladoService {
         return Map.ofEntries(
                 Map.entry("clienteId", clienteId),
                 Map.entry("proveedor", "SIMULADOR_ACADEMICO"),
+                Map.entry("fuente", "SIMULADOR"),
                 Map.entry("simulado", true),
                 Map.entry("sinHistorial", false),
                 Map.entry("scoreBuro", score),
-                Map.entry("escalaMinima", 0),
-                Map.entry("escalaMaxima", 999),
+                Map.entry("escalaMinima", 1),
+                Map.entry("escalaMaxima", 1000),
+                Map.entry("nivelScore", ConsultaBuro.clasificarScore(score)),
+                Map.entry("comportamientoPago", ConsultaBuro.clasificarPago(diasMora, null)),
                 Map.entry("creditosActivos", creditosActivos),
                 Map.entry("deudaTotal", deudaTotal),
                 Map.entry("cuotaMensualTotal", cuotaMensual),

@@ -119,6 +119,19 @@ export async function consultarBuroSimulado(clienteId) {
   return await response.json();
 }
 
+export async function registrarBuroManual(clienteId, perfil) {
+  const response = await fetchAutenticado(`${API_URL}/buro/manual/cliente/${clienteId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(perfil)
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.mensaje || "No se pudo guardar el perfil manual del buró.");
+  }
+  return response.json();
+}
+
 
 // =========================================================
 // CLIENTES

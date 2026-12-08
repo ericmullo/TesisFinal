@@ -342,6 +342,8 @@ public class SecurityConfig {
 
 
                         // Consultar perfil ficticio del cliente: solo ADMIN y ANALISTA.
+                        .requestMatchers(HttpMethod.POST, "/api/buro/manual/cliente/*")
+                        .hasAnyRole("ADMIN", "ANALISTA")
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/buro/simular/cliente/*"
