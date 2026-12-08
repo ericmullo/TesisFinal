@@ -4,11 +4,13 @@ import com.cooperativa.cooperativaBackend.exception.RecursoNoEncontradoException
 import com.cooperativa.cooperativaBackend.exception.ReglaNegocioException;
 import com.cooperativa.cooperativaBackend.exception.ValidacionException;
 import com.cooperativa.cooperativaBackend.model.Cliente;
+import com.cooperativa.cooperativaBackend.model.ConsultaBuro;
 import com.cooperativa.cooperativaBackend.model.EvaluacionRiesgo;
 import com.cooperativa.cooperativaBackend.model.Rol;
 import com.cooperativa.cooperativaBackend.model.Solicitud;
 import com.cooperativa.cooperativaBackend.model.Usuario;
 import com.cooperativa.cooperativaBackend.repository.ClienteRepository;
+import com.cooperativa.cooperativaBackend.repository.ConsultaBuroRepository;
 import com.cooperativa.cooperativaBackend.repository.EvaluacionRiesgoRepository;
 import com.cooperativa.cooperativaBackend.repository.SolicitudRepository;
 import com.cooperativa.cooperativaBackend.repository.UsuarioRepository;
@@ -27,6 +29,7 @@ public class SolicitudService {
     private final SolicitudRepository solicitudRepository;
 
     private final ClienteRepository clienteRepository;
+    private final ConsultaBuroRepository consultaBuroRepository;
 
     private final EvaluacionRiesgoRepository evaluacionRiesgoRepository;
 
@@ -44,6 +47,7 @@ public class SolicitudService {
     public SolicitudService(
             SolicitudRepository solicitudRepository,
             ClienteRepository clienteRepository,
+            ConsultaBuroRepository consultaBuroRepository,
             EvaluacionRiesgoRepository evaluacionRiesgoRepository,
             UsuarioRepository usuarioRepository,
             NotificacionService notificacionService,
@@ -55,6 +59,7 @@ public class SolicitudService {
 
         this.clienteRepository =
                 clienteRepository;
+        this.consultaBuroRepository = consultaBuroRepository;
 
         this.evaluacionRiesgoRepository =
                 evaluacionRiesgoRepository;
@@ -99,6 +104,19 @@ public class SolicitudService {
                 );
     }
 
+    private ConsultaBuro consultaSeleccionada(Long clienteId, ConsultaBuro perfil) {
+        if (perfil == null || perfil.getId() == null) {
+            throw new ValidacionException(
+                    "Debe consultar el buró de crédito o registrar el perfil manual antes de guardar la solicitud.");
+        }
+        ConsultaBuro consulta = consultaBuroRepository.findById(perfil.getId())
+                .orElseThrow(() -> new ValidacionException("La consulta del buró no existe."));
+        if (!clienteId.equals(consulta.getClienteId())) {
+            throw new ValidacionException("La consulta del buró no pertenece al cliente seleccionado.");
+        }
+        return consulta;
+    }
+
 
     // =========================================================
     // CREAR SOLICITUD
@@ -133,6 +151,8 @@ public class SolicitudService {
         solicitud.setCliente(
                 cliente
         );
+
+        solicitud.setConsultaBuro(consultaSeleccionada(clienteId, solicitud.getConsultaBuro()));
 
 
         solicitud.setEstado(
@@ -391,6 +411,7 @@ public class SolicitudService {
                 cliente
         );
 
+        solicitud.setConsultaBuro(consultaSeleccionada(clienteId, datosActualizados.getConsultaBuro()));
 
         return solicitudRepository
                 .save(

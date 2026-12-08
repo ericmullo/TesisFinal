@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Layout from "../components/Layout";
 import FiltroCedula from "../components/FiltroCedula";
+import ResumenBuroCredito from "../components/ResumenBuroCredito";
 import { documentoVigente } from "../utils/vigenciaDocumento";
 import {
   obtenerSolicitudes,
@@ -1016,6 +1017,17 @@ export default function EvaluacionRiesgo() {
             {/* =================================================
                 INFORMACIÓN FINANCIERA
             ================================================= */}
+            <section className="panel">
+              <h2 className="section-title">Central de riesgos y comportamiento de pago</h2>
+              {solicitudSeleccionada.consultaBuro ? (
+                <ResumenBuroCredito resultado={solicitudSeleccionada.consultaBuro}
+                  formatearDinero={formatearDinero} />
+              ) : (
+                <p className="risk-warning-box">Esta solicitud no tiene una consulta del buró vinculada. Actualícela en Solicitudes antes de evaluarla.</p>
+              )}
+              <small>Este perfil es información externa de apoyo; el Score IA se calcula con el modelo actual.</small>
+            </section>
+
             <section className="panel">
               <h2 className="section-title">
                 Información financiera

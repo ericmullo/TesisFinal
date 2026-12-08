@@ -102,21 +102,30 @@ export async function probarBackend() {
 
 
 // =========================================================
-// BURÓ DE CRÉDITO SIMULADO
+// BURÓ DE CRÉDITO
 // =========================================================
-export async function consultarBuroSimulado(clienteId) {
-  const response = await fetchAutenticado(
-    `${API_URL}/buro/simular/cliente/${clienteId}`
-  );
-
+export async function consultarBuroAval(clienteId) {
+  const response = await fetchAutenticado(`${API_URL}/buro/aval/cliente/${clienteId}`, {
+    method: "POST"
+  });
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(
-      error?.mensaje || "No se pudo consultar el buró simulado."
-    );
+    throw new Error(error?.mensaje || "No se pudo consultar Aval Buró.");
   }
+  return response.json();
+}
 
-  return await response.json();
+export async function registrarBuroManual(clienteId, perfil) {
+  const response = await fetchAutenticado(`${API_URL}/buro/manual/cliente/${clienteId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(perfil)
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.mensaje || "No se pudo guardar el perfil manual del buró.");
+  }
+  return response.json();
 }
 
 

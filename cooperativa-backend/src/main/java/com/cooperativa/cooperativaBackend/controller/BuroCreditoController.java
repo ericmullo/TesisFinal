@@ -1,12 +1,11 @@
 package com.cooperativa.cooperativaBackend.controller;
 
-import com.cooperativa.cooperativaBackend.exception.RecursoNoEncontradoException;
-import com.cooperativa.cooperativaBackend.model.Cliente;
-import com.cooperativa.cooperativaBackend.repository.ClienteRepository;
-import com.cooperativa.cooperativaBackend.service.BuroCreditoSimuladoService;
-import java.util.Map;
+import com.cooperativa.cooperativaBackend.model.ConsultaBuro;
+import com.cooperativa.cooperativaBackend.dto.PerfilBuroManual;
+import com.cooperativa.cooperativaBackend.service.BuroCreditoAvalService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,23 +14,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/buro")
 public class BuroCreditoController {
 
-    private final BuroCreditoSimuladoService buroService;
-    private final ClienteRepository clienteRepository;
+    private final BuroCreditoAvalService avalService;
 
     public BuroCreditoController(
-            BuroCreditoSimuladoService buroService,
-            ClienteRepository clienteRepository
+            BuroCreditoAvalService avalService
     ) {
-        this.buroService = buroService;
-        this.clienteRepository = clienteRepository;
+        this.avalService = avalService;
     }
 
-    @GetMapping("/simular/cliente/{clienteId}")
-    public ResponseEntity<Map<String, Object>> simular(@PathVariable Long clienteId) {
-        Cliente cliente = clienteRepository.findById(clienteId)
-                .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "Cliente no encontrado con ID: " + clienteId));
+    @PostMapping("/aval/cliente/{clienteId}")
+    public ResponseEntity<ConsultaBuro> consultarAval(@PathVariable Long clienteId) {
+        return ResponseEntity.ok(avalService.consultarAval(clienteId));
+    }
 
-        return ResponseEntity.ok(buroService.consultar(clienteId, cliente.getCedula()));
+    @PostMapping("/manual/cliente/{clienteId}")
+    public ResponseEntity<ConsultaBuro> registrarManual(
+            @PathVariable Long clienteId, @RequestBody PerfilBuroManual perfil) {
+        return ResponseEntity.ok(avalService.registrarManual(clienteId, perfil));
     }
 }
