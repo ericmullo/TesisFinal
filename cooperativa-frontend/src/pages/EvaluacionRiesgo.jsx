@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Layout from "../components/Layout";
 import FiltroCedula from "../components/FiltroCedula";
-import ResumenBuroCredito from "../components/ResumenBuroCredito";
 import { documentoVigente } from "../utils/vigenciaDocumento";
 import {
   obtenerSolicitudes,
@@ -1017,16 +1016,6 @@ export default function EvaluacionRiesgo() {
             {/* =================================================
                 INFORMACIÓN FINANCIERA
             ================================================= */}
-            <section className="panel">
-              <h2 className="section-title">Central de riesgos y comportamiento de pago</h2>
-              {solicitudSeleccionada.consultaBuro ? (
-                <ResumenBuroCredito resultado={solicitudSeleccionada.consultaBuro}
-                  formatearDinero={formatearDinero} />
-              ) : (
-                <p>Sin puntaje externo manual vinculado. La evaluación puede continuar.</p>
-              )}
-              <small>La consulta a Aval está pendiente de credenciales. El puntaje externo no modifica el Score IA actual.</small>
-            </section>
             <section className="panel">
               <h2 className="section-title">
                 Información financiera

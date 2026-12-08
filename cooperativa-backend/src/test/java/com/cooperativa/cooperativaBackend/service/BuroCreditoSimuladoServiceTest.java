@@ -1,7 +1,5 @@
 package com.cooperativa.cooperativaBackend.service;
 
-import com.cooperativa.cooperativaBackend.model.ConsultaBuro;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,9 +23,6 @@ class BuroCreditoSimuladoServiceTest {
         }
 
         assertEquals(true, primera.get("simulado"));
-        assertEquals(1, primera.get("escalaMinima"));
-        assertEquals(1000, primera.get("escalaMaxima"));
-        assertEquals(ConsultaBuro.clasificarScore((int) primera.get("scoreBuro")), primera.get("nivelScore"));
         assertEquals(false, primera.get("sinHistorial"));
         assertTrue((int) primera.get("scoreBuro") >= 350);
         assertTrue((int) primera.get("scoreBuro") <= 950);

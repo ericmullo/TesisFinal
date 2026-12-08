@@ -5708,14 +5708,6 @@ body {
 .request-section { scroll-margin-top: 18px; }
 .request-section:target { border-color: #a5c6af; box-shadow: 0 0 0 3px rgba(0, 107, 59, .09), var(--panel-shadow); }
 .request-section .bureau-grid { margin-top: 18px; }
-
-.buro-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
-.buro-manual { margin-top: 16px; padding: 18px; border: 1px solid #d9e6db; border-radius: 12px; background: #f8fbf8; }
-.buro-manual .btn { margin-top: 14px; }
-.buro-nivel, .buro-pago { font-weight: 700; }
-.buro-nivel.bueno, .buro-pago.al_dia { color: #08783d; }
-.buro-nivel.medio, .buro-pago.atrasos { color: #a76900; }
-.buro-nivel.malo, .buro-pago.mora { color: #b3252f; }
 .request-section .buro-confirmacion { padding: 12px 14px; background: var(--surface-soft); border-radius: 10px; }
 .buro-sin-historial { padding: 15px; background: #f4f8f5; border: 1px solid var(--line); border-radius: 10px; }
 .form-error-banner,

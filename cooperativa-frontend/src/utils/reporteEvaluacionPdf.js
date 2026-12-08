@@ -147,18 +147,6 @@ export function descargarReporteEvaluacionPdf({ solicitud, evaluacion, documento
     ["Antigüedad laboral", solicitud.antiguedadLaboral]
   ]);
 
-  const buro = solicitud.consultaBuro;
-  seccion("Central de riesgos y comportamiento de pago", buro ? [
-    ["Origen", buro.fuente === "AVAL" ? "Consulta Aval anterior" : "Ingreso manual temporal; no consultado a Aval"],
-    ["Fecha de registro", fecha(buro.fechaConsulta)],
-    ["Puntaje externo", buro.scoreBuro == null ? "Sin dato" : `${buro.scoreBuro}/1000`],
-    ["Clasificación externa", buro.nivelScore || "Sin dato"],
-    ["Comportamiento de pago", buro.comportamientoPago || "Sin dato"],
-    ["Deuda total", buro.deudaTotal == null ? "Sin dato" : dinero(buro.deudaTotal)],
-    ["Cuota mensual estimada", buro.cuotaMensualTotal == null ? "Sin dato" : dinero(buro.cuotaMensualTotal)],
-    ["Días máximos de mora", buro.diasMoraMaximos ?? "Sin dato"]
-  ] : [["Puntaje externo", "No registrado; consulta a Aval pendiente de credenciales"]]);
-
   seccion("Resultado y explicación de la IA", [
     ["Modelo utilizado", evaluacion.modeloUtilizado],
     ["Estado de evaluación", evaluacion.estado],

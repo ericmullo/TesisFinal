@@ -44,6 +44,4 @@ El frontend usa `http://localhost:8080/api` por defecto. Configure `VITE_API_URL
 
 ## Datos simulados
 
-La consulta automática de buró sigue siendo una simulación académica estable por cédula. Su puntaje ficticio se muestra en una escala de 1 a 1000: desde 700 es bueno, de 400 a 699 medio y por debajo de 400 malo. El comportamiento de pago es orientativo: al día con cero días y cero valor vencido, atrasos con 1 a 30 días o valor vencido, y mora con más de 30 días. Ambos resultados llevan la etiqueta de simulación.
-
-En Solicitudes, el analista puede guardar opcionalmente un puntaje y datos de mora mediante ingreso manual temporal. Se vinculan con la solicitud y se muestran en Evaluación de riesgo y en el PDF con su origen identificado. La consulta a Aval permanece deshabilitada hasta contar con las credenciales y un acceso de red autorizado. Ni el puntaje externo ni el comportamiento de pago alteran el modelo de IA actual; ingresos, gastos y empleo siguen siendo datos declarados y verificados aparte.
+La consulta de buró es una simulación académica estable por cédula. Puede devolver un perfil ficticio o «sin historial». No consulta una fuente externa ni confirma ingresos, gastos o empleo: esos datos los registra el analista en la solicitud. La evaluación de IA usa las variables guardadas en la solicitud.

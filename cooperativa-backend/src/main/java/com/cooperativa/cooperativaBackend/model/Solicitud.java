@@ -184,13 +184,6 @@ public class Solicitud {
     )
     private Cliente cliente;
 
-    @ManyToOne
-    @JoinColumn(name = "buro_consulta_id")
-    private ConsultaBuro consultaBuro;
-
-    public ConsultaBuro getConsultaBuro() { return consultaBuro; }
-    public void setConsultaBuro(ConsultaBuro consultaBuro) { this.consultaBuro = consultaBuro; }
-
 
     // =========================================================
     // CONSTRUCTOR
