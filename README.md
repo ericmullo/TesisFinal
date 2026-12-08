@@ -42,12 +42,6 @@ npm run dev
 
 El frontend usa `http://localhost:8080/api` por defecto. Configure `VITE_API_URL` si la API tiene otra dirección.
 
-## Aval Buró y perfil externo
+## Datos simulados
 
-El backend admite la consulta POST del producto `D1360` de Aval Buró. Configure `AVAL_BURO_URL` con la URL **del ambiente de pruebas** facilitada por Aval, `AVAL_BURO_USER` y `AVAL_BURO_PASSWORD` como variables de entorno del backend (también en Render). No incluya estas credenciales en archivos del proyecto ni en variables `VITE_` del frontend. La consulta solo se ejecuta cuando el analista pulsa «Consultar Aval Buró»; no se llama automáticamente al seleccionar un cliente.
-
-El PDF proporcionado contiene una URL de producción, pero no una URL de pruebas ni credenciales reales. Por eso la integración queda desactivada hasta configurar los tres valores. Si falla o no está configurada, el analista puede ingresar puntaje, deuda, cuota y mora manualmente; el origen `MANUAL` queda registrado y visible. El sistema vincula la consulta exacta a la solicitud. Se leen solo `scoreFinanciero`, `deudaVigenteTotal`, `gastoFinanciero`, `indicadoresDeuda` y `semaforoMaximoDiasVencido`; no se guardan los demás segmentos del proveedor.
-
-El puntaje externo usa la escala de 1 a 1000: 700 o más es bueno, 400 a 699 medio y menos de 400 malo. El comportamiento de pago se muestra por separado a partir de los días de mora y el valor vencido. El Score IA sigue calculándose con las 12 variables del modelo actual; aún no se ha entrenado ese modelo con datos reales del buró. La clasificación externa sirve como evidencia adicional para el analista, sin reemplazar la decisión humana.
-
-Las solicitudes anteriores a esta integración no tienen una consulta vinculada. Para iniciarles una nueva evaluación, abra la solicitud en edición, consulte Aval o registre el perfil manual, y guarde los cambios.
+La consulta de buró es una simulación académica estable por cédula. Puede devolver un perfil ficticio o «sin historial». No consulta una fuente externa ni confirma ingresos, gastos o empleo: esos datos los registra el analista en la solicitud. La evaluación de IA usa las variables guardadas en la solicitud.

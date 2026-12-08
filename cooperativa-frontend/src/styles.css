@@ -5710,13 +5710,6 @@ body {
 .request-section .bureau-grid { margin-top: 18px; }
 .request-section .buro-confirmacion { padding: 12px 14px; background: var(--surface-soft); border-radius: 10px; }
 .buro-sin-historial { padding: 15px; background: #f4f8f5; border: 1px solid var(--line); border-radius: 10px; }
-.buro-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
-.buro-manual { margin: 18px 0; padding: 18px; border: 1px solid #dec782; border-radius: 12px; background: #fffaf0; }
-.buro-manual .form-grid { margin-bottom: 16px; }
-.buro-nivel, .buro-pago { display: inline-block; padding: 4px 9px; border-radius: 999px; font-weight: 700; }
-.buro-nivel.bueno, .buro-pago.al_dia { background: #e0f3e6; color: #086b35; }
-.buro-nivel.medio, .buro-pago.atrasos { background: #fff1c2; color: #775400; }
-.buro-nivel.malo, .buro-pago.mora { background: #ffe4e2; color: #a12424; }
 .form-error-banner,
 .form-error-inline { padding: 12px 15px; color: #7b2323; background: #fff1f1; border: 1px solid #e5b6b6; border-radius: 10px; font-weight: 600; }
 .form-error-banner { margin-bottom: 15px; }

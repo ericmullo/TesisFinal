@@ -147,18 +147,6 @@ export function descargarReporteEvaluacionPdf({ solicitud, evaluacion, documento
     ["Antigüedad laboral", solicitud.antiguedadLaboral]
   ]);
 
-  const buro = solicitud.consultaBuro;
-  seccion("Buró de crédito y comportamiento externo", buro ? [
-    ["Origen", buro.fuente === "AVAL" ? "Aval Buró" : "Registro manual temporal"],
-    ["Fecha de consulta", fecha(buro.fechaConsulta)],
-    ["Puntaje externo", buro.scoreBuro == null ? "Sin historial" : `${buro.scoreBuro}/1000`],
-    ["Clasificación externa", buro.nivelScore || "Sin dato"],
-    ["Comportamiento de pago", buro.comportamientoPago || "Sin dato"],
-    ["Deuda vigente", buro.deudaTotal == null ? "Sin dato" : dinero(buro.deudaTotal)],
-    ["Cuota mensual estimada", buro.cuotaMensualTotal == null ? "Sin dato" : dinero(buro.cuotaMensualTotal)],
-    ["Días máximos de mora", buro.diasMoraMaximos ?? "Sin dato"]
-  ] : [["Consulta", "No vinculada a esta solicitud"]]);
-
   seccion("Resultado y explicación de la IA", [
     ["Modelo utilizado", evaluacion.modeloUtilizado],
     ["Estado de evaluación", evaluacion.estado],

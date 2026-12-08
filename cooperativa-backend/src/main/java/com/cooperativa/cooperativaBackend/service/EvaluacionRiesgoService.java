@@ -333,11 +333,6 @@ public class EvaluacionRiesgoService {
             );
         }
 
-        if (solicitud.getConsultaBuro() == null) {
-            throw new ValidacionException(
-                    "Debe consultar el buró de crédito en Solicitudes antes de iniciar la evaluación.");
-        }
-
 
         // -----------------------------------------------------
         // 4. VALIDAR DATOS
