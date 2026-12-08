@@ -23,6 +23,12 @@ class BuroCreditoSimuladoServiceTest {
         }
 
         assertEquals(true, primera.get("simulado"));
+        assertEquals(1, primera.get("escalaMinima"));
+        assertEquals(1000, primera.get("escalaMaxima"));
+        assertEquals(BuroCreditoSimuladoService.clasificarPuntaje((int) primera.get("scoreBuro")),
+                primera.get("nivelScore"));
+        assertEquals(BuroCreditoSimuladoService.clasificarPago((int) primera.get("diasMoraMaximos")),
+                primera.get("comportamientoPago"));
         assertEquals(false, primera.get("sinHistorial"));
         assertTrue((int) primera.get("scoreBuro") >= 350);
         assertTrue((int) primera.get("scoreBuro") <= 950);
@@ -41,5 +47,16 @@ class BuroCreditoSimuladoServiceTest {
             assertTrue((double) perfil.get("deudaTotal") > 0);
             assertTrue((double) perfil.get("cuotaMensualTotal") > 0);
         }
+    }
+
+    @Test
+    void clasificaLosLimitesDelPuntajeYLaMora() {
+        assertEquals("MALO", BuroCreditoSimuladoService.clasificarPuntaje(399));
+        assertEquals("MEDIO", BuroCreditoSimuladoService.clasificarPuntaje(400));
+        assertEquals("MEDIO", BuroCreditoSimuladoService.clasificarPuntaje(699));
+        assertEquals("BUENO", BuroCreditoSimuladoService.clasificarPuntaje(700));
+        assertEquals("AL_DIA", BuroCreditoSimuladoService.clasificarPago(0));
+        assertEquals("ATRASOS", BuroCreditoSimuladoService.clasificarPago(30));
+        assertEquals("MORA", BuroCreditoSimuladoService.clasificarPago(31));
     }
 }

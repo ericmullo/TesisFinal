@@ -1692,11 +1692,11 @@ export default function Solicitudes() {
 
 
             <section className="panel request-section" id="solicitud-buro">
-              <h2 className="section-title">Buró de crédito</h2>
+              <h2 className="section-title">Central de riesgos y comportamiento de pago</h2>
               <p>
-                Al seleccionar un cliente, el simulador genera un perfil crediticio
-                ficticio según su cédula. No consulta un buró real ni conoce sus
-                ingresos o datos laborales.
+                Vista de demostración: puntaje de 1 a 1000. Desde 700 es bueno,
+                de 400 a 699 medio y por debajo de 400 malo. El comportamiento de pago
+                también es simulado según los días de mora. No se consulta a Aval.
               </p>
 
               {form.clienteId && (
@@ -1713,6 +1713,11 @@ export default function Solicitudes() {
               )}
 
               {errorBuro && <p role="alert">{errorBuro}</p>}
+
+              <button type="button" className="btn btn-gray" disabled
+                title="Pendiente de credenciales y acceso autorizado desde Ecuador">
+                Consultar Aval (próximamente)
+              </button>
 
               <ResumenBuroSimulado resultado={resultadoBuro} formatearDinero={formatearDinero} />
             </section>

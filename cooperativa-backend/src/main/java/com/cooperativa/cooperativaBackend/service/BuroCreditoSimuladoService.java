@@ -9,6 +9,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class BuroCreditoSimuladoService {
 
+    static String clasificarPuntaje(int score) {
+        if (score >= 700) return "BUENO";
+        if (score >= 400) return "MEDIO";
+        return "MALO";
+    }
+
+    static String clasificarPago(int diasMora) {
+        if (diasMora > 30) return "MORA";
+        if (diasMora > 0) return "ATRASOS";
+        return "AL_DIA";
+    }
+
     public Map<String, Object> consultar(Long clienteId, String cedula) {
         if (cedula == null || cedula.isBlank()) {
             throw new ValidacionException("El cliente no tiene una cédula registrada.");
@@ -62,8 +74,10 @@ public class BuroCreditoSimuladoService {
                 Map.entry("simulado", true),
                 Map.entry("sinHistorial", false),
                 Map.entry("scoreBuro", score),
-                Map.entry("escalaMinima", 0),
-                Map.entry("escalaMaxima", 999),
+                Map.entry("escalaMinima", 1),
+                Map.entry("escalaMaxima", 1000),
+                Map.entry("nivelScore", clasificarPuntaje(score)),
+                Map.entry("comportamientoPago", clasificarPago(diasMora)),
                 Map.entry("creditosActivos", creditosActivos),
                 Map.entry("deudaTotal", deudaTotal),
                 Map.entry("cuotaMensualTotal", cuotaMensual),
