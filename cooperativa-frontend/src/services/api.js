@@ -119,6 +119,25 @@ export async function consultarBuroSimulado(clienteId) {
   return await response.json();
 }
 
+export async function consultarDisponibilidadAval() {
+  const response = await fetchAutenticado(`${API_URL}/buro/aval/disponible`);
+  if (!response.ok) return false;
+  const datos = await response.json();
+  return datos.disponible === true;
+}
+
+export async function consultarBuroAval(clienteId) {
+  const response = await fetchAutenticado(
+    `${API_URL}/buro/aval/cliente/${clienteId}`,
+    { method: "POST" }
+  );
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    throw new Error(error?.mensaje || "No se pudo consultar Aval Buró.");
+  }
+  return response.json();
+}
+
 
 // =========================================================
 // CLIENTES

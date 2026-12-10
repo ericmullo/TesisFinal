@@ -351,6 +351,12 @@ public class SecurityConfig {
                                 "ANALISTA"
                         )
 
+                        .requestMatchers(HttpMethod.GET, "/api/buro/aval/disponible")
+                        .hasAnyRole("ADMIN", "ANALISTA")
+
+                        .requestMatchers(HttpMethod.POST, "/api/buro/aval/cliente/*")
+                        .hasAnyRole("ADMIN", "ANALISTA")
+
 
                         // =============================================
                         // CUALQUIER OTRA API

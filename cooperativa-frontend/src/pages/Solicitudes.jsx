@@ -9,7 +9,9 @@ import {
   crearSolicitud,
   actualizarSolicitud,
   eliminarSolicitud,
-  consultarBuroSimulado
+  consultarBuroSimulado,
+  consultarBuroAval,
+  consultarDisponibilidadAval
 } from "../services/api";
 
 
@@ -56,7 +58,8 @@ function calcularIndicadoresFinancieros(formulario, buro) {
 
   const ingresos = Number(formulario.ingresos);
   const egresos = Number(formulario.egresos);
-  const cuota = Number(buro?.cuotaMensualTotal || 0);
+  const hayCuota = buro?.cuotaMensualTotal != null;
+  const cuota = hayCuota ? Number(buro.cuotaMensualTotal) : 0;
 
   if (![ingresos, egresos, cuota].every(Number.isFinite) ||
       ingresos < 0 || egresos < 0 || cuota < 0) {
@@ -69,7 +72,7 @@ function calcularIndicadoresFinancieros(formulario, buro) {
     : cuota > 0 ? 100 : 0;
 
   return {
-    endeudamiento: buro && !buro.sinHistorial ? porcentaje.toFixed(2) : formulario.endeudamiento,
+    endeudamiento: buro && !buro.sinHistorial && hayCuota ? porcentaje.toFixed(2) : formulario.endeudamiento,
     capacidadPago: Math.max(0, ingresos - egresos).toFixed(2)
   };
 }
@@ -142,6 +145,7 @@ export default function Solicitudes() {
   const [resultadoBuro, setResultadoBuro] = useState(null);
   const [consultandoBuro, setConsultandoBuro] = useState(false);
   const [errorBuro, setErrorBuro] = useState("");
+  const [avalDisponible, setAvalDisponible] = useState(false);
   const [datosFinancierosConfirmados, setDatosFinancierosConfirmados] = useState(false);
   const [origenIndicadores, setOrigenIndicadores] = useState({
     endeudamiento: null,
@@ -175,6 +179,7 @@ export default function Solicitudes() {
     cargarClientes();
 
     cargarSolicitudes();
+    consultarDisponibilidadAval().then(setAvalDisponible).catch(() => setAvalDisponible(false));
 
   }, []);
 
@@ -257,7 +262,7 @@ export default function Solicitudes() {
 
     if (name === "ingresos" || name === "egresos") {
       setOrigenIndicadores({
-        endeudamiento: resultadoBuro && !resultadoBuro.sinHistorial ? "calculado" : null,
+        endeudamiento: resultadoBuro && !resultadoBuro.sinHistorial && resultadoBuro.cuotaMensualTotal != null ? "calculado" : null,
         capacidadPago: "calculado"
       });
     } else if (name === "endeudamiento" || name === "capacidadPago") {
@@ -278,23 +283,25 @@ export default function Solicitudes() {
     requestAnimationFrame(() => document.getElementById(seccion)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
-  const consultarBuroCliente = async (clienteId) => {
+  const consultarBuroCliente = async (clienteId, proveedor = "simulador") => {
     if (!clienteId || !puedeModificar) return;
 
     const version = ++versionConsultaBuro.current;
     setConsultandoBuro(true);
-    setResultadoBuro(null);
+    if (proveedor === "simulador") setResultadoBuro(null);
     setErrorBuro("");
     setDatosFinancierosConfirmados(false);
 
     try {
-      const datos = await consultarBuroSimulado(clienteId);
+      const datos = proveedor === "aval"
+        ? await consultarBuroAval(clienteId)
+        : await consultarBuroSimulado(clienteId);
       if (version !== versionConsultaBuro.current) return;
-      if (String(datos.clienteId) !== String(clienteId) || datos.simulado !== true) {
-        throw new Error("La respuesta del simulador no corresponde al cliente seleccionado.");
+      if (String(datos.clienteId) !== String(clienteId) || datos.simulado !== (proveedor === "simulador")) {
+        throw new Error("La respuesta del buró no corresponde al cliente seleccionado.");
       }
       if (typeof datos.sinHistorial !== "boolean" ||
-          !Number.isFinite(datos.cuotaMensualTotal)) {
+          (proveedor === "simulador" && !Number.isFinite(datos.cuotaMensualTotal))) {
         throw new Error("El backend no devolvió un perfil crediticio válido.");
       }
 
@@ -303,7 +310,7 @@ export default function Solicitudes() {
       // Los indicadores se sugieren al editar ingresos o egresos.
     } catch (error) {
       if (version === versionConsultaBuro.current) {
-        setErrorBuro(error.message || "No se pudo consultar el perfil simulado.");
+        setErrorBuro(error.message || "No se pudo consultar el buró.");
       }
     } finally {
       if (version === versionConsultaBuro.current) setConsultandoBuro(false);
@@ -765,13 +772,13 @@ export default function Solicitudes() {
       return false;
     }
 
-    if (resultadoBuro && Number(form.egresos) < Number(resultadoBuro.cuotaMensualTotal)) {
-      mostrarErrorFormulario("Los egresos totales no pueden ser menores que las cuotas simuladas.");
+    if (resultadoBuro?.cuotaMensualTotal != null && Number(form.egresos) < Number(resultadoBuro.cuotaMensualTotal)) {
+      mostrarErrorFormulario("Los egresos totales no pueden ser menores que la cuota crediticia estimada.");
       return false;
     }
 
     if (resultadoBuro && !datosFinancierosConfirmados) {
-      mostrarErrorFormulario("Confirme los datos declarados y las cuotas simuladas antes de guardar.");
+      mostrarErrorFormulario("Confirme los datos declarados y la información crediticia antes de guardar.");
       return false;
     }
 
@@ -1694,9 +1701,9 @@ export default function Solicitudes() {
             <section className="panel request-section" id="solicitud-buro">
               <h2 className="section-title">Central de riesgos y comportamiento de pago</h2>
               <p>
-                Vista de demostración: puntaje de 1 a 1000. Desde 700 es bueno,
-                de 400 a 699 medio y por debajo de 400 malo. El comportamiento de pago
-                también es simulado según los días de mora. No se consulta a Aval.
+                Clasificación del proyecto: de 700 a 1000, bueno; de 400 a 699,
+                medio; por debajo de 400, malo. El perfil simulado permite continuar
+                cuando Aval no está disponible. La consulta real usa el entorno de pruebas.
               </p>
 
               {form.clienteId && (
@@ -1714,10 +1721,15 @@ export default function Solicitudes() {
 
               {errorBuro && <p role="alert">{errorBuro}</p>}
 
-              <button type="button" className="btn btn-gray" disabled
-                title="Pendiente de credenciales y acceso autorizado desde Ecuador">
-                Consultar Aval (próximamente)
-              </button>
+              {form.clienteId && (
+                <button type="button" className="btn btn-green"
+                  disabled={consultandoBuro || !avalDisponible}
+                  onClick={() => consultarBuroCliente(form.clienteId, "aval")}
+                  title={avalDisponible ? "Consulta al entorno de pruebas de Aval" : "Aval no está configurado en este servidor"}>
+                  Consultar Aval (pruebas)
+                </button>
+              )}
+              {!avalDisponible && <small>La consulta Aval requiere credenciales configuradas en el backend.</small>}
 
               <ResumenBuroSimulado resultado={resultadoBuro} formatearDinero={formatearDinero} />
             </section>
@@ -1735,12 +1747,30 @@ export default function Solicitudes() {
 
               <p>
                 Ingrese los valores declarados por el solicitante y contrástelos con
-                sus documentos. La consulta simulada solo sugiere cuotas crediticias;
-                no proporciona ingresos, empresa ni antigüedad laboral.
+                sus documentos. El buró puede informar la cuota crediticia;
+                los ingresos, empresa y antigüedad laboral se confirman con el solicitante.
               </p>
 
 
               <div className="form-grid">
+
+                <div className="form-group">
+                  <label>Puntaje de la central de riesgos (1 a 1000)</label>
+                  <input readOnly value={resultadoBuro?.scoreBuro ?? ""}
+                    placeholder="Consulte el buró para obtenerlo" />
+                  <small>{resultadoBuro
+                    ? `Fuente: ${resultadoBuro.simulado ? "simulador académico" : "Aval Buró, pruebas"}. Referencia para el analista.`
+                    : "Disponible después de consultar el buró."}</small>
+                </div>
+
+                <div className="form-group">
+                  <label>Comportamiento de pago</label>
+                  <input readOnly value={resultadoBuro?.comportamientoPago === "AL_DIA" ? "Sin monto vencido"
+                    : resultadoBuro?.comportamientoPago === "MORA" ? "Con monto vencido"
+                      : resultadoBuro?.comportamientoPago === "ATRASOS" ? "Con atrasos" : ""}
+                    placeholder="Consulte el buró para obtenerlo" />
+                  <small>{resultadoBuro?.simulado ? "Dato simulado." : "Dato del entorno de pruebas de Aval, si está disponible."}</small>
+                </div>
 
                 <div className="form-group">
 
@@ -1783,7 +1813,7 @@ export default function Solicitudes() {
 
                   <small>
                     Incluya gastos habituales y cuotas. {resultadoBuro && !resultadoBuro.sinHistorial
-                      ? `Cuotas simuladas: ${formatearDinero(resultadoBuro.cuotaMensualTotal)}.`
+                      ? `${resultadoBuro.simulado ? "Cuotas simuladas" : "Cuota estimada por Aval"}: ${resultadoBuro.cuotaMensualTotal == null ? "no disponible" : formatearDinero(resultadoBuro.cuotaMensualTotal)}.`
                       : ""}
                   </small>
 
@@ -1809,10 +1839,10 @@ export default function Solicitudes() {
 
                   <small>
                     {origenIndicadores.endeudamiento === "calculado"
-                      ? "Sugerencia: cuotas simuladas / ingresos × 100; máximo 100 % para el modelo."
+                      ? `Sugerencia: cuota ${resultadoBuro?.simulado ? "simulada" : "informada por Aval"} / ingresos × 100; máximo 100 % para el modelo.`
                       : origenIndicadores.endeudamiento === "ajustado"
                         ? "Valor ajustado por el analista."
-                        : "Fuente: ingreso manual o cálculo tras consultar el simulador."}
+                        : "Fuente: ingreso manual o cálculo tras consultar el buró."}
                   </small>
 
                 </div>
@@ -1879,7 +1909,7 @@ export default function Solicitudes() {
                       ? "Sugerencia: ingresos − egresos totales; mínimo USD 0."
                       : origenIndicadores.capacidadPago === "ajustado"
                         ? "Valor ajustado por el analista."
-                        : "Fuente: ingreso manual o cálculo tras consultar el simulador."}
+                        : "Fuente: ingreso manual o cálculo tras consultar el buró."}
                   </small>
 
                 </div>
