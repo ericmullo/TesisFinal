@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -75,7 +76,11 @@ public class AvalBuroService {
             @SuppressWarnings("unchecked")
             Map<String, Object> respuesta = client.post()
                     .uri(url)
-                    .headers(headers -> headers.setBasicAuth(usuario, clave))
+                    .headers(headers -> {
+                        headers.setBasicAuth(usuario, clave);
+                        // El gateway QA rechaza el User-Agent predeterminado de Java con HTTP 403.
+                        headers.set(HttpHeaders.USER_AGENT, "Cooperativa15Abril-Tesis/1.0");
+                    })
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(entrada)
                     .retrieve()
