@@ -67,3 +67,32 @@ if contenido.get("result") is None:
     mensaje = contenido.get("message")
     if isinstance(mensaje, str):
         print("Mensaje Aval:", mensaje[:180])
+else:
+    informe = contenido["result"]
+
+    def primer_registro(nombre):
+        segmento = informe.get(nombre)
+        if isinstance(segmento, list) and segmento and isinstance(segmento[0], dict):
+            return segmento[0]
+        if isinstance(segmento, dict):
+            return segmento
+        return {}
+
+    def numero_o_ausente(valor):
+        texto = str(valor) if valor is not None else ""
+        return texto if texto.replace(".", "", 1).isdigit() else "No disponible"
+
+    score = primer_registro("scoreFinanciero")
+    print("Segmento scoreFinanciero presente:", "scoreFinanciero" in informe)
+    print("Aval scoreFinanciero.score425:", numero_o_ausente(score.get("score425")))
+    print("Aval scoreFinanciero.score:", numero_o_ausente(score.get("score")))
+    if "score425" not in score and score:
+        print("Campos del segmento scoreFinanciero:", ", ".join(score.keys()))
+    print("Aval deudaVigenteTotal.totalDeuda:",
+          numero_o_ausente(primer_registro("deudaVigenteTotal").get("totalDeuda")))
+    print("Aval gastoFinanciero.cuotaEstimadaTitular:",
+          numero_o_ausente(primer_registro("gastoFinanciero").get("cuotaEstimadaTitular")))
+    print("Aval indicadoresDeuda.valorVencidoTotal:",
+          numero_o_ausente(primer_registro("indicadoresDeuda").get("valorVencidoTotal")))
+    print("Aval deudaVigenteTotal.valorVencido:",
+          numero_o_ausente(primer_registro("deudaVigenteTotal").get("valorVencido")))

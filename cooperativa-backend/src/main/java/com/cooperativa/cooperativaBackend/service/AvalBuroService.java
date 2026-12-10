@@ -116,7 +116,12 @@ public class AvalBuroService {
         if (datos.isEmpty()) {
             throw new ServicioNoDisponibleException("Aval Buró no entregó datos crediticios para esta consulta.", null);
         }
-        Integer score = entero(primero(datos, "scoreFinanciero").get("score425"));
+        Map<String, Object> scoreFinanciero = primero(datos, "scoreFinanciero");
+        Integer score = entero(scoreFinanciero.get("score425"));
+        if (score == null) {
+            // El ambiente QA entrega "score" en lugar de "score425" en algunos informes.
+            score = entero(scoreFinanciero.get("score"));
+        }
         Double deuda = decimal(primero(datos, "deudaVigenteTotal").get("totalDeuda"));
         Double cuota = decimal(primero(datos, "gastoFinanciero").get("cuotaEstimadaTitular"));
         Double vencido = decimal(primero(datos, "indicadoresDeuda").get("valorVencidoTotal"));

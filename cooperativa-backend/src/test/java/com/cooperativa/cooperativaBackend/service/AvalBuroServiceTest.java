@@ -45,4 +45,16 @@ class AvalBuroServiceTest {
     void rechazoPorIpIndicaElHttpExterno() {
         assertEquals(true, AvalBuroService.mensajeError(403, "").contains("HTTP 403"));
     }
+
+    @Test
+    void aceptaElCampoScoreQueDevuelveElAmbienteQa() {
+        Map<String, Object> respuesta = Map.of(
+                "responseCode", "A200",
+                "result", Map.of("scoreFinanciero", List.of(Map.of("score", 650, "tipoScore", "QA")))
+        );
+
+        Map<String, Object> resumen = AvalBuroService.resumirRespuesta(3L, respuesta);
+        assertEquals(650, resumen.get("scoreBuro"));
+        assertEquals("MEDIO", resumen.get("nivelScore"));
+    }
 }
