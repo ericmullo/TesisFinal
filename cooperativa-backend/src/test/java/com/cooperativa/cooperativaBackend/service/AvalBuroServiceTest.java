@@ -40,4 +40,9 @@ class AvalBuroServiceTest {
                         Map.of("responseCode", "A500", "message", "Error interno")));
         assertEquals(true, error.getMessage().contains("A500"));
     }
+
+    @Test
+    void rechazoPorIpIndicaElHttpExterno() {
+        assertEquals(true, AvalBuroService.mensajeError(403, "").contains("HTTP 403"));
+    }
 }

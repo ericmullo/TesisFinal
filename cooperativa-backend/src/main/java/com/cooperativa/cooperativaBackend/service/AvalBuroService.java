@@ -7,6 +7,10 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -17,6 +21,9 @@ import org.springframework.web.client.RestClientResponseException;
 
 @Service
 public class AvalBuroService {
+
+    private static final Logger log = LoggerFactory.getLogger(AvalBuroService.class);
+    private static final Pattern CODIGO_AVAL = Pattern.compile("\\\"responseCode\\\"\\s*:\\s*\\\"(A[0-9]{3})\\\"");
 
     private final RestClient client;
     private final String url;
@@ -76,14 +83,8 @@ public class AvalBuroService {
             return resumirRespuesta(clienteId, respuesta);
         } catch (RestClientResponseException exception) {
             int estado = exception.getStatusCode().value();
-            String codigo = "";
-            try {
-                String cuerpo = exception.getResponseBodyAsString();
-                if (cuerpo.contains("A504")) codigo = "A504";
-                else if (cuerpo.contains("A500")) codigo = "A500";
-            } catch (RuntimeException ignored) {
-                // No se expone la respuesta completa del proveedor.
-            }
+            String codigo = extraerCodigo(exception.getResponseBodyAsString());
+            log.warn("Consulta Aval fallida: HTTP {}, código {}", estado, codigo.isBlank() ? "sin código" : codigo);
             throw new ServicioNoDisponibleException(
                     mensajeError(estado, codigo), exception);
         } catch (RestClientException exception) {
@@ -96,10 +97,13 @@ public class AvalBuroService {
         if (respuesta == null) {
             throw new ServicioNoDisponibleException("Aval Buró no devolvió una respuesta.", null);
         }
-        String codigo = String.valueOf(respuesta.getOrDefault("responseCode", ""));
-        String estado = String.valueOf(respuesta.getOrDefault("status", ""));
+        String codigo = respuesta.get("responseCode") instanceof String valor ? valor.trim() : "";
+        String estado = respuesta.get("status") instanceof String valor ? valor.trim() : "";
         if ((!codigo.isBlank() && !"A200".equals(codigo)) ||
                 (codigo.isBlank() && !"OK".equalsIgnoreCase(estado))) {
+            log.warn("Consulta Aval fallida: HTTP 200, código {}, estado {}",
+                    codigo.isBlank() ? "sin código" : codigo,
+                    estado.isBlank() ? "sin estado" : estado);
             throw new ServicioNoDisponibleException(mensajeError(200, codigo), null);
         }
 
@@ -132,7 +136,7 @@ public class AvalBuroService {
         return resumen;
     }
 
-    private static String mensajeError(int http, String codigo) {
+    static String mensajeError(int http, String codigo) {
         if (http == 401 || "A401".equals(codigo) || "A402".equals(codigo)) {
             return "Aval Buró rechazó la autenticación del entorno de pruebas. Revise las credenciales del servidor.";
         }
@@ -140,12 +144,28 @@ public class AvalBuroService {
             return "Aval Buró agotó el tiempo de consulta (A504). Intente de nuevo más tarde.";
         }
         if ("A500".equals(codigo) || http >= 500) {
-            return "Aval Buró informó un error interno (A500). Intente de nuevo más tarde.";
+            return "Aval Buró informó un error interno (" + (codigo.isBlank() ? "HTTP " + http : codigo)
+                    + "). Intente de nuevo más tarde.";
         }
         if ("A406".equals(codigo) || "A407".equals(codigo) || "A408".equals(codigo)) {
             return "Aval Buró no habilitó el producto D1360 para esta cuenta de pruebas (" + codigo + ").";
         }
-        return "Aval Buró no completó la consulta" + (codigo.isBlank() ? "." : " (" + codigo + ").");
+        if (http == 403) {
+            return "Aval Buró rechazó la conexión (HTTP 403). Verifique si la IP de este equipo está permitida en el entorno de pruebas.";
+        }
+        if (http == 400) {
+            return "Aval Buró rechazó el formato de la solicitud (HTTP 400).";
+        }
+        if (http == 429) {
+            return "Aval Buró limitó las consultas (HTTP 429). Intente de nuevo más tarde.";
+        }
+        return "Aval Buró no completó la consulta (" + (codigo.isBlank() ? "HTTP " + http : codigo) + ").";
+    }
+
+    private static String extraerCodigo(String cuerpo) {
+        if (cuerpo == null) return "";
+        Matcher matcher = CODIGO_AVAL.matcher(cuerpo);
+        return matcher.find() ? matcher.group(1) : "";
     }
 
     @SuppressWarnings("unchecked")

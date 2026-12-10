@@ -1719,7 +1719,11 @@ export default function Solicitudes() {
                 </button>
               )}
 
-              {errorBuro && <p role="alert">{errorBuro}</p>}
+              {errorBuro && (
+                <p className="form-error-inline" role="alert">
+                  {errorBuro} {resultadoBuro?.simulado && "El perfil mostrado abajo es simulado; Aval no entregó un informe."}
+                </p>
+              )}
 
               {form.clienteId && (
                 <button type="button" className="btn btn-green"
