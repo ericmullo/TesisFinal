@@ -10,6 +10,59 @@ import {
   obtenerEvaluacionesPorCliente,
 } from "../services/api";
 
+const CLIENTES_POR_PAGINA = 5;
+
+function TablaClientes({ clientes, puedeModificar, obtenerClaseEstado, onVer, onEditar, onEliminar }) {
+  return (
+    <div className="table-container">
+      <table className="table clientes-table">
+        <thead>
+          <tr>
+            <th>Cédula</th>
+            <th>Cliente</th>
+            <th>Correo</th>
+            <th>Teléfono</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {clientes.map((cliente) => (
+            <tr key={cliente.id}>
+              <td>{cliente.cedula}</td>
+              <td>{cliente.nombres} {cliente.apellidos}</td>
+              <td>{cliente.correo}</td>
+              <td>{cliente.telefono}</td>
+              <td><span className={obtenerClaseEstado(cliente.estado)}>{cliente.estado}</span></td>
+              <td className="clientes-table-actions">
+                <button className="btn-small btn-view" type="button" onClick={() => onVer(cliente.id)}>Ver</button>
+                {puedeModificar && (
+                  <>
+                    <button className="btn-small btn-yellow" type="button" onClick={() => onEditar(cliente.id)}>Editar</button>
+                    <button className="btn-small btn-delete" type="button" onClick={() => onEliminar(cliente)}>Eliminar</button>
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PaginacionClientes({ pagina, total, alCambiar }) {
+  const paginas = Math.max(1, Math.ceil(total / CLIENTES_POR_PAGINA));
+  if (total <= CLIENTES_POR_PAGINA) return null;
+  return (
+    <nav className="clientes-paginacion" aria-label="Páginas de clientes">
+      <span>Página {pagina} de {paginas}</span>
+      <button type="button" className="btn btn-gray" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)}>Anterior</button>
+      <button type="button" className="btn btn-gray" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)}>Siguiente</button>
+    </nav>
+  );
+}
+
 function Clientes() {
   // =========================================================
   // USUARIO Y PERMISOS
@@ -39,6 +92,9 @@ function Clientes() {
   const [clientes, setClientes] = useState([]);
   const [busqueda, setBusqueda] = useState("");
   const [cedulaBuscada, setCedulaBuscada] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [paginaBuscador, setPaginaBuscador] = useState(1);
+  const [buscadorAbierto, setBuscadorAbierto] = useState(false);
 
   const [
     clienteSeleccionado,
@@ -83,6 +139,19 @@ function Clientes() {
   useEffect(() => {
     cargarClientes();
   }, []);
+
+  useEffect(() => {
+    if (!buscadorAbierto) return undefined;
+    const cerrarConEscape = (event) => {
+      if (event.key === "Escape") {
+        setBuscadorAbierto(false);
+        setCedulaBuscada("");
+        setPaginaBuscador(1);
+      }
+    };
+    window.addEventListener("keydown", cerrarConEscape);
+    return () => window.removeEventListener("keydown", cerrarConEscape);
+  }, [buscadorAbierto]);
 
   const cargarClientes = () => {
     obtenerClientes()
@@ -540,8 +609,37 @@ function Clientes() {
           .toLowerCase()
           .includes(texto);
 
-      return String(cliente.cedula || "").includes(cedulaBuscada) && coincideBusquedaGeneral;
+      return coincideBusquedaGeneral;
     });
+
+  const clientesBuscados = clientes.filter((cliente) =>
+    String(cliente.cedula || "").includes(cedulaBuscada)
+  );
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(clientesFiltrados.length / CLIENTES_POR_PAGINA)));
+  const paginaActualBuscador = Math.min(paginaBuscador, Math.max(1, Math.ceil(clientesBuscados.length / CLIENTES_POR_PAGINA)));
+  const clientesPagina = clientesFiltrados.slice((paginaActual - 1) * CLIENTES_POR_PAGINA, paginaActual * CLIENTES_POR_PAGINA);
+  const clientesPaginaBuscador = clientesBuscados.slice((paginaActualBuscador - 1) * CLIENTES_POR_PAGINA, paginaActualBuscador * CLIENTES_POR_PAGINA);
+
+  const cerrarBuscador = () => {
+    setBuscadorAbierto(false);
+    setCedulaBuscada("");
+    setPaginaBuscador(1);
+  };
+
+  const verDesdeBuscador = (id) => {
+    cerrarBuscador();
+    manejarVerCliente(id);
+  };
+
+  const editarDesdeBuscador = (id) => {
+    cerrarBuscador();
+    manejarEditarCliente(id);
+  };
+
+  const eliminarDesdeBuscador = (cliente) => {
+    cerrarBuscador();
+    manejarSolicitarEliminar(cliente);
+  };
 
   // =========================================================
   // RETURN
@@ -610,11 +708,10 @@ function Clientes() {
             type="text"
             placeholder="Buscar cliente por nombre, cédula o correo..."
             value={busqueda}
-            onChange={(e) =>
-              setBusqueda(
-                e.target.value
-              )
-            }
+            onChange={(e) => {
+              setBusqueda(e.target.value);
+              setPagina(1);
+            }}
           />
 
           {puedeModificar && (
@@ -868,14 +965,18 @@ function Clientes() {
 
       <section className="panel">
 
-        <h2 className="section-title">
-          Tabla de clientes registrados
-        </h2>
+        <div className="clientes-lista-header">
+          <div>
+            <h2 className="section-title">Tabla de clientes registrados</h2>
+            <p>Mostrando {clientesPagina.length} de {clientesFiltrados.length} clientes.</p>
+          </div>
+          <button className="btn btn-green" type="button" onClick={() => setBuscadorAbierto(true)}>
+            🔍 Buscar cliente por cédula
+          </button>
+        </div>
 
-        <FiltroCedula id="buscar-cedula-clientes" valor={cedulaBuscada}
-          alCambiar={setCedulaBuscada} encontrados={clientesFiltrados.length} total={clientes.length} />
-
-        <table className="table">
+        <div className="table-container">
+        <table className="table clientes-table">
 
           <thead>
 
@@ -899,7 +1000,7 @@ function Clientes() {
 
           <tbody>
 
-            {clientesFiltrados.map(
+            {clientesPagina.map(
               (cliente) => (
 
                 <tr key={cliente.id}>
@@ -989,6 +1090,7 @@ function Clientes() {
           </tbody>
 
         </table>
+        </div>
 
         {clientesFiltrados.length === 0 && (
 
@@ -998,14 +1100,43 @@ function Clientes() {
               padding: "20px",
             }}
           >
-            {busqueda || cedulaBuscada
+            {busqueda
               ? "No se encontraron clientes con esa búsqueda."
               : "No hay clientes registrados."}
           </p>
 
         )}
 
+        <PaginacionClientes pagina={paginaActual} total={clientesFiltrados.length} alCambiar={setPagina} />
+
       </section>
+
+      {buscadorAbierto && (
+        <div className="modal-overlay" onClick={cerrarBuscador}>
+          <div className="cliente-modal clientes-buscador-modal" role="dialog" aria-modal="true" aria-labelledby="clientes-buscador-titulo" onClick={(event) => event.stopPropagation()}>
+            <div className="cliente-modal-header">
+              <div>
+                <h2 id="clientes-buscador-titulo">Buscar cliente</h2>
+                <p>Escribe la cédula y selecciona la acción que necesitas.</p>
+              </div>
+              <button className="modal-close" type="button" aria-label="Cerrar búsqueda" onClick={cerrarBuscador}>×</button>
+            </div>
+            <div className="clientes-buscador-contenido">
+              <FiltroCedula id="buscar-cedula-clientes" valor={cedulaBuscada} autoFocus
+                alCambiar={(valor) => { setCedulaBuscada(valor); setPaginaBuscador(1); }}
+                encontrados={clientesBuscados.length} total={clientes.length} />
+              {clientesBuscados.length > 0 ? (
+                <TablaClientes clientes={clientesPaginaBuscador} puedeModificar={puedeModificar}
+                  obtenerClaseEstado={obtenerClaseEstado} onVer={verDesdeBuscador}
+                  onEditar={editarDesdeBuscador} onEliminar={eliminarDesdeBuscador} />
+              ) : (
+                <p className="clientes-buscador-vacio">No se encontraron clientes con esa cédula.</p>
+              )}
+              <PaginacionClientes pagina={paginaActualBuscador} total={clientesBuscados.length} alCambiar={setPaginaBuscador} />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* =====================================================
           MODAL VER CLIENTE

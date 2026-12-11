@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Layout from "../components/Layout";
 import FiltroCedula from "../components/FiltroCedula";
 import ResumenBuroSimulado from "../components/ResumenBuroSimulado";
+import { calcularIndicadoresFinancieros } from "../utils/calculosFinancieros";
 
 import {
   obtenerClientes,
@@ -31,6 +32,7 @@ const initialForm = {
   direccion: "",
 
   ingresos: "",
+  gastosHabituales: "",
   egresos: "",
   endeudamiento: "",
   empresa: "",
@@ -49,34 +51,6 @@ const initialForm = {
   estado: "Pendiente",
   destino: ""
 };
-
-// Los egresos declarados incluyen las cuotas de créditos.
-function calcularIndicadoresFinancieros(formulario, buro) {
-  if (formulario.ingresos === "" || formulario.egresos === "") {
-    return { endeudamiento: "", capacidadPago: "" };
-  }
-
-  const ingresos = Number(formulario.ingresos);
-  const egresos = Number(formulario.egresos);
-  const hayCuota = buro?.cuotaMensualTotal != null;
-  const cuota = hayCuota ? Number(buro.cuotaMensualTotal) : 0;
-
-  if (![ingresos, egresos, cuota].every(Number.isFinite) ||
-      ingresos < 0 || egresos < 0 || cuota < 0) {
-    return { endeudamiento: "", capacidadPago: "" };
-  }
-
-  // El modelo admite un porcentaje de 0 a 100.
-  const porcentaje = ingresos > 0
-    ? Math.min(100, cuota / ingresos * 100)
-    : cuota > 0 ? 100 : 0;
-
-  return {
-    endeudamiento: buro && !buro.sinHistorial && hayCuota ? porcentaje.toFixed(2) : formulario.endeudamiento,
-    capacidadPago: Math.max(0, ingresos - egresos).toFixed(2)
-  };
-}
-
 
 export default function Solicitudes() {
 
@@ -245,14 +219,14 @@ export default function Solicitudes() {
       value
     } = e.target;
 
-    if (["ingresos", "egresos", "endeudamiento", "empresa", "antiguedad", "capacidadPago"].includes(name)) {
+    if (["ingresos", "gastosHabituales", "endeudamiento", "empresa", "antiguedad", "capacidadPago"].includes(name)) {
       setDatosFinancierosConfirmados(false);
     }
 
 
     setForm((formAnterior) => {
       const actualizado = { ...formAnterior, [name]: value };
-      return name === "ingresos" || name === "egresos"
+      return name === "ingresos" || name === "gastosHabituales"
         ? {
             ...actualizado,
             ...calcularIndicadoresFinancieros(actualizado, resultadoBuro)
@@ -260,7 +234,7 @@ export default function Solicitudes() {
         : actualizado;
     });
 
-    if (name === "ingresos" || name === "egresos") {
+    if (name === "ingresos" || name === "gastosHabituales") {
       setOrigenIndicadores({
         endeudamiento: resultadoBuro && !resultadoBuro.sinHistorial && resultadoBuro.cuotaMensualTotal != null ? "calculado" : null,
         capacidadPago: "calculado"
@@ -283,7 +257,7 @@ export default function Solicitudes() {
     requestAnimationFrame(() => document.getElementById(seccion)?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
-  const consultarBuroCliente = async (clienteId, proveedor = "simulador") => {
+  const consultarBuroCliente = async (clienteId, proveedor = "simulador", esSeleccionNueva = false) => {
     if (!clienteId || !puedeModificar) return;
 
     const version = ++versionConsultaBuro.current;
@@ -306,8 +280,16 @@ export default function Solicitudes() {
       }
 
       setResultadoBuro(datos);
-      // La consulta externa no reemplaza datos declarados por el solicitante.
-      // Los indicadores se sugieren al editar ingresos o egresos.
+      setForm((anterior) => anterior.gastosHabituales === null ? anterior : ({
+        ...anterior,
+        ...calcularIndicadoresFinancieros(anterior, datos)
+      }));
+      if (esSeleccionNueva || form.gastosHabituales !== null) {
+        setOrigenIndicadores({
+          endeudamiento: datos && !datos.sinHistorial && datos.cuotaMensualTotal != null ? "calculado" : null,
+          capacidadPago: "calculado"
+        });
+      }
     } catch (error) {
       if (version === versionConsultaBuro.current) {
         setErrorBuro(error.message || "No se pudo consultar el buró.");
@@ -520,6 +502,7 @@ export default function Solicitudes() {
           correo: "",
           telefono: "",
           ingresos: "",
+          gastosHabituales: "",
           egresos: "",
           endeudamiento: "",
           empresa: "",
@@ -566,6 +549,7 @@ export default function Solicitudes() {
           cliente.telefono || "",
 
         ingresos: "",
+        gastosHabituales: "",
         egresos: "",
         endeudamiento: "",
         empresa: "",
@@ -574,7 +558,7 @@ export default function Solicitudes() {
       })
     );
 
-    consultarBuroCliente(cliente.id);
+    consultarBuroCliente(cliente.id, "simulador", true);
   };
 
 
@@ -767,13 +751,13 @@ export default function Solicitudes() {
       return false;
     }
 
-    if (form.egresos === "") {
-      mostrarErrorFormulario("Ingrese los egresos mensuales totales para calcular los indicadores.");
+    if (form.egresos === "" || (form.gastosHabituales !== null && form.gastosHabituales === "")) {
+      mostrarErrorFormulario("Ingrese los gastos mensuales habituales para calcular los egresos totales.");
       return false;
     }
 
-    if (resultadoBuro?.cuotaMensualTotal != null && Number(form.egresos) < Number(resultadoBuro.cuotaMensualTotal)) {
-      mostrarErrorFormulario("Los egresos totales no pueden ser menores que la cuota crediticia estimada.");
+    if (!Number.isFinite(Number(form.egresos)) || Number(form.egresos) < 0) {
+      mostrarErrorFormulario("Revise el valor de los egresos mensuales.");
       return false;
     }
 
@@ -1158,6 +1142,9 @@ export default function Solicitudes() {
       ingresos:
         solicitud.ingresosMensuales ??
         "",
+
+      // Los registros anteriores guardan solo el total; se conserva sin sumar otra cuota.
+      gastosHabituales: null,
 
       egresos:
         solicitud.egresosMensuales ??
@@ -1802,25 +1789,35 @@ export default function Solicitudes() {
                 <div className="form-group">
 
                   <label>
-                    Egresos mensuales totales (incluidas cuotas)
+                    Gastos mensuales habituales (sin cuotas)
                   </label>
 
                   <input
-                    name="egresos"
-                    value={form.egresos}
+                    name="gastosHabituales"
+                    value={form.gastosHabituales ?? ""}
                     onChange={update}
                     type="number"
                     min="0"
                     step="0.01"
-                    placeholder="Ej. 420.00"
+                    placeholder="Ej. 300.00"
                   />
 
                   <small>
-                    Incluya gastos habituales y cuotas. {resultadoBuro && !resultadoBuro.sinHistorial
-                      ? `${resultadoBuro.simulado ? "Cuotas simuladas" : "Cuota estimada por Aval"}: ${resultadoBuro.cuotaMensualTotal == null ? "no disponible" : formatearDinero(resultadoBuro.cuotaMensualTotal)}.`
-                      : ""}
+                    Ingrese los gastos declarados, sin sumar la cuota del buró.
+                    {form.gastosHabituales === null && " Solicitud anterior: el total registrado se conserva hasta que ingrese los gastos habituales."}
                   </small>
 
+                </div>
+
+                <div className="form-group">
+                  <label>Egresos mensuales totales (gastos + cuota)</label>
+                  <input readOnly value={form.egresos} placeholder="Se calcula automáticamente" />
+                  <small>
+                    {resultadoBuro?.cuotaMensualTotal != null
+                      ? `${resultadoBuro.simulado ? "Cuota simulada" : "Cuota estimada por Aval"}: ${formatearDinero(resultadoBuro.cuotaMensualTotal)}. `
+                      : "Sin cuota del buró disponible. "}
+                    Este total se usa para calcular la capacidad de pago y se guarda en la solicitud.
+                  </small>
                 </div>
 
 
@@ -1910,7 +1907,7 @@ export default function Solicitudes() {
 
                   <small>
                     {origenIndicadores.capacidadPago === "calculado"
-                      ? "Sugerencia: ingresos − egresos totales; mínimo USD 0."
+                      ? "Sugerencia: ingresos − (gastos habituales + cuota del buró); mínimo USD 0."
                       : origenIndicadores.capacidadPago === "ajustado"
                         ? "Valor ajustado por el analista."
                         : "Fuente: ingreso manual o cálculo tras consultar el buró."}
@@ -1927,7 +1924,7 @@ export default function Solicitudes() {
                         onChange={(e) => setDatosFinancierosConfirmados(e.target.checked)}
                       />{" "}
                       Confirmo que revisé los datos financieros declarados y que
-                      los egresos totales incluyen los gastos habituales y las cuotas conocidas.
+                      el total calculado incluye los gastos habituales y la cuota conocida del buró.
                     </label>
                   </div>
                 )}

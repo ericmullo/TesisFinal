@@ -5934,3 +5934,45 @@ body {
   .request-steps { flex-wrap: nowrap; overflow-x: auto; }
   .request-steps a { flex: 0 0 auto; }
 }
+
+.clientes-lista-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.clientes-lista-header .section-title { margin-bottom: 4px; }
+.clientes-lista-header p { margin: 0; color: var(--muted-text); }
+
+.clientes-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.clientes-paginacion span { margin-right: auto; color: var(--muted-text); }
+.clientes-paginacion button:disabled { opacity: .5; cursor: not-allowed; }
+
+.clientes-buscador-modal {
+  max-width: 1100px;
+  max-height: min(90dvh, 900px);
+  display: flex;
+  flex-direction: column;
+}
+
+.clientes-buscador-contenido { padding: 24px 30px 30px; overflow-y: auto; }
+.clientes-buscador-contenido .filtro-cedula { margin-bottom: 20px; }
+.clientes-table { min-width: 820px; }
+.clientes-table-actions { white-space: nowrap; }
+.clientes-buscador-vacio { padding: 28px; text-align: center; color: var(--muted-text); }
+
+@media (max-width: 650px) {
+  .clientes-buscador-contenido { padding: 18px; }
+  .clientes-paginacion span { width: 100%; }
+}

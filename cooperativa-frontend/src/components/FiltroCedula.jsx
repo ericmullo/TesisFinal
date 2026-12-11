@@ -1,4 +1,4 @@
-export default function FiltroCedula({ id, valor, alCambiar, encontrados, total }) {
+export default function FiltroCedula({ id, valor, alCambiar, encontrados, total, autoFocus = false }) {
   return (
     <div className="filtro-cedula">
       <label htmlFor={id}>Buscar por cédula</label>
@@ -6,6 +6,7 @@ export default function FiltroCedula({ id, valor, alCambiar, encontrados, total 
         <input
           id={id}
           type="search"
+          autoFocus={autoFocus}
           inputMode="numeric"
           autoComplete="off"
           maxLength={10}
